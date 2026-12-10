@@ -234,7 +234,7 @@ RIPPLE_BASE_URL=https://ripple.abeermiglani.com/api python e2e_test.py
 
 The bundled frontend polls `GET /api/simulations/{id}` until a run settles. The
 WebSocket stream (`/api/ws/simulations/{id}`) publishes each wave and the final
-status for other clients; it is rate limited like every HTTP route and closes
+status for other clients; it is rate limited like the `/api` routes and closes
 normally (code 1000) after the final status. With `SIMULATION_EXECUTION=inline`
 (the Vercel deployment) there is no Celery worker: the API process runs the
 cascade itself.
@@ -353,9 +353,14 @@ tiger/topology schemas); see `include_object` in `backend/alembic/env.py`.
 - API keys map to `viewer`, `operator` and `admin` roles. In production,
   key authentication, explicit CORS origins and non-default credentials are
   enforced at startup (`backend/app/config.py`).
-- Every HTTP route and the WebSocket handshake share a per-client, per-route
+- Every `/api` route and the WebSocket handshake have a per-client, per-route
   fixed-window rate limit (`RATE_LIMIT_PER_MINUTE`, default 60), stored in
-  Redis. In production the limiter fails closed when Redis is unreachable.
+  Redis. `/health`, `/health/live` and the static frontend are not limited.
+  In production the limiter fails closed when Redis is unreachable.
+- The WebSocket accepts its key as `?api_key=` because browsers cannot set
+  handshake headers. The server redacts that value from request-line logs;
+  proxies in front of the API may still log it, so prefer the
+  `Authorization` or `X-API-Key` header where the client can set one.
 - Every response carries `X-Content-Type-Options: nosniff`,
   `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`
   and `Referrer-Policy: strict-origin-when-cross-origin`.

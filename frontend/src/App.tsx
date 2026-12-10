@@ -12,6 +12,7 @@ import ExplainPanel from "./components/ExplainPanel";
 import DemoBar from "./components/DemoBar";
 import DemoRunner from "./demo/DemoRunner";
 import CollapsiblePane from "./components/shared/CollapsiblePane";
+import PaneErrorBoundary from "./components/shared/PaneErrorBoundary";
 import { UI_FLAGS } from "./config/uiFlags";
 import { useDemoStore } from "./demo/demoStore";
 import { useNetworks, useNetworkTopology } from "./api/hooks";
@@ -315,15 +316,17 @@ const App: React.FC = () => {
             story. It is one click and a drag away for anyone who wants it. */}
         <div className="rp-topology-slot">
         <CollapsiblePane title="Topology" defaultOpen={false} defaultWidth={380}>
-          <Suspense
-            fallback={
-              <div role="status" style={{ padding: 16, fontSize: 12, color: "var(--rp-mute)" }}>
-                Loading topology graph…
-              </div>
-            }
-          >
-            <GraphView nodes={topology.nodes} edges={topology.edges} />
-          </Suspense>
+          <PaneErrorBoundary what="topology graph">
+            <Suspense
+              fallback={
+                <div role="status" style={{ padding: 16, fontSize: 12, color: "var(--rp-mute)" }}>
+                  Loading topology graph…
+                </div>
+              }
+            >
+              <GraphView nodes={topology.nodes} edges={topology.edges} />
+            </Suspense>
+          </PaneErrorBoundary>
         </CollapsiblePane>
         </div>
 

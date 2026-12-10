@@ -23,6 +23,7 @@ import Banner from "./shared/Banner";
 import Section from "./shared/Section";
 import { useDemoStore } from "../demo/demoStore";
 import { useNodeLookup } from "../hooks/useNodeLookup";
+import { RunOwnership } from "../utils/runOwnership";
 
 function interventionLabel(rec: MitigationRecommendation, nodeLookup: Map<string, InfraNode>) {
   const isAddEdge = rec.intervention_type === "add_edge";
@@ -149,13 +150,12 @@ export default function RecommendationPanel() {
   // of the active run (a new simulation, a pick from history, the demo) used
   // to leave it all in place, so the card kept showing the previous
   // intervention, frozen as "Verified", on top of an unrelated run.
-  const ownedResultIds = useRef<Set<string>>(new Set());
-  const session = useRef(0);
+  const ownershipRef = useRef<RunOwnership | null>(null);
+  if (ownershipRef.current === null) ownershipRef.current = new RunOwnership();
+  const ownership = ownershipRef.current;
   const currentResultId = result?.id ?? null;
   useEffect(() => {
-    if (currentResultId !== null && ownedResultIds.current.has(currentResultId)) return;
-    session.current += 1;
-    ownedResultIds.current = new Set(currentResultId ? [currentResultId] : []);
+    if (!ownership.observe(currentResultId)) return;
     setReviewSnapshot(null);
     setVerifying(false);
     setVerifyError(null);
@@ -165,7 +165,7 @@ export default function RecommendationPanel() {
     setApplied(new Set());
     setApplying(new Set());
     setApplyErrors(new Map());
-  }, [currentResultId]);
+  }, [currentResultId, ownership]);
 
   // Shared with ImpactSummary and ExplainPanel: one request per run, sliced here.
   const { data: mitigations, isLoading, isError, error } = useMitigations(
@@ -221,15 +221,15 @@ export default function RecommendationPanel() {
 
   const handleRunVerifiedRerun = async () => {
     if (!reviewSnapshot || busy) return;
-    const startedIn = session.current;
+    const startedIn = ownership.session;
     setVerifying(true);
     setVerifyError(null);
     try {
       const pollData = await runInterventionSequence(reviewSnapshot.rec, reviewSnapshot.baseline);
       // The user moved on to another run while this one was polling: the
       // rerun is kept in history, but it must not take the map back.
-      if (session.current !== startedIn) return;
-      ownedResultIds.current.add(pollData.id);
+      if (!ownership.isCurrent(startedIn)) return;
+      ownership.adopt(pollData.id);
       setVerified({ baseline: reviewSnapshot.baseline, scenario: pollData });
       // The rerun replaces the shared result; stop any demo still applying beats.
       stopDemo();
@@ -238,17 +238,17 @@ export default function RecommendationPanel() {
       setSavedNodes(new Set(interventionOutcome(reviewSnapshot.baseline, pollData).saved));
       setAppliedOutcome({ rec: reviewSnapshot.rec, baseline: reviewSnapshot.baseline, scenario: pollData });
     } catch (err) {
-      if (session.current !== startedIn) return;
+      if (!ownership.isCurrent(startedIn)) return;
       setVerifyError(err instanceof Error ? err.message : "Unknown error running the verified rerun.");
     } finally {
-      if (session.current === startedIn) setVerifying(false);
+      if (ownership.isCurrent(startedIn)) setVerifying(false);
     }
   };
 
   const handleApply = async (rec: MitigationRecommendation) => {
     if (!result || busy) return;
     const key = `${result.id}:${rec.rank}`;
-    const startedIn = session.current;
+    const startedIn = ownership.session;
     setApplying((prev) => new Set(prev).add(key));
     setApplyErrors((prev) => {
       const m = new Map(prev);
@@ -258,18 +258,18 @@ export default function RecommendationPanel() {
     try {
       const baselineBefore = result;
       const pollData = await runInterventionSequence(rec, baselineBefore);
-      if (session.current !== startedIn) return;
-      ownedResultIds.current.add(pollData.id);
+      if (!ownership.isCurrent(startedIn)) return;
+      ownership.adopt(pollData.id);
       stopDemo();
       setSimulationResult(pollData);
       setSavedNodes(new Set(interventionOutcome(baselineBefore, pollData).saved));
       setAppliedOutcome({ rec, baseline: baselineBefore, scenario: pollData });
       setApplied((prev) => new Set(prev).add(key));
     } catch (err) {
-      if (session.current !== startedIn) return;
+      if (!ownership.isCurrent(startedIn)) return;
       setApplyErrors((prev) => new Map(prev).set(key, err instanceof Error ? err.message : "Unknown error."));
     } finally {
-      if (session.current === startedIn) {
+      if (ownership.isCurrent(startedIn)) {
         setApplying((prev) => {
           const next = new Set(prev);
           next.delete(key);
