@@ -128,10 +128,6 @@ def create_scenario(
     if not network:
         raise HTTPException(status_code=404, detail="Network not found")
 
-    known_ids = {
-        str(node_id)
-        for (node_id,) in db.query(Node.id).filter(Node.network_id == req.network_id).all()
-    }
     referenced_ids = {str(node_id) for node_id in req.initial_failures}
     for modification in req.modifications:
         # The discriminated union guarantees one of these two models.
@@ -140,6 +136,13 @@ def create_scenario(
         else:
             referenced_ids.add(str(modification.node_id))
 
+    # Look up only the referenced ids rather than every node in the network.
+    known_ids = {
+        str(node_id)
+        for (node_id,) in db.query(Node.id)
+        .filter(Node.network_id == req.network_id, Node.id.in_(sorted(referenced_ids)))
+        .all()
+    }
     if referenced_ids - known_ids:
         raise HTTPException(status_code=422, detail="Scenario references nodes outside this network")
 

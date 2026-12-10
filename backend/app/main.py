@@ -8,7 +8,7 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import models as _models  # noqa: F401  # Registers ORM mappers before any relationship is resolved
@@ -86,6 +86,25 @@ app.add_middleware(
     expose_headers=["X-Total-Count", "X-Has-More", REQUEST_ID_HEADER],
 )
 app.middleware("http")(add_correlation_id)
+
+#: Defence-in-depth headers for every HTTP response, API and bundled UI
+#: alike. vercel.json sets the same ones at Vercel's edge; a container or
+#: Docker deployment had none. ``frame-ancestors`` is the only CSP directive
+#: set here, because it cannot break any script, style or tile the UI loads.
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Content-Security-Policy": "frame-ancestors 'none'",
+}
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    for name, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(name, value)
+    return response
 
 app.include_router(networks_router, prefix="/api")
 app.include_router(simulations_router, prefix="/api")

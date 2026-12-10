@@ -1,13 +1,13 @@
 import json
 import uuid
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from starlette.concurrency import run_in_threadpool
 
 from app.db.postgres import SessionLocal
 from app.db.redis import get_async_redis_client
 from app.models.network import SimulationResult
-from app.security import websocket_principal
+from app.security import enforce_rate_limit, websocket_principal
 
 router = APIRouter(tags=["WebSockets"])
 
@@ -37,8 +37,29 @@ async def _status(simulation_uuid: uuid.UUID) -> str | None:
     return await run_in_threadpool(_current_status, simulation_uuid)
 
 
+async def _send_final(websocket: WebSocket, payload: str) -> None:
+    """Send the terminal status, then close the socket normally (1000).
+
+    Returning without a close frame left the shutdown to the ASGI server and
+    gave clients no clean end-of-stream signal.
+    """
+    await websocket.send_text(payload)
+    await websocket.close(code=1000)
+
+
 @router.websocket("/ws/simulations/{sim_id}")
 async def simulation_websocket(websocket: WebSocket, sim_id: str):
+    # The HTTP routes are rate limited per client; the WebSocket handshake was
+    # not, and every open socket polls the database once a second. The limiter
+    # is a blocking Redis round trip, so it runs off the event loop.
+    try:
+        await run_in_threadpool(enforce_rate_limit, websocket)
+    except HTTPException as exc:
+        # 1013 "Try Again Later": over the limit (429) or limiter down (503).
+        reason = "Rate limit exceeded" if exc.status_code == 429 else "Service unavailable"
+        await websocket.close(code=1013, reason=reason)
+        return
+
     try:
         websocket_principal(websocket)
         simulation_uuid = uuid.UUID(sim_id)
@@ -62,7 +83,10 @@ async def simulation_websocket(websocket: WebSocket, sim_id: str):
     # slow to connect -- previously left this connection subscribed to a
     # channel that would never publish again, with nothing to ever receive.
     if status in {"completed", "failed"}:
-        await websocket.send_text(json.dumps({"status": status}))
+        try:
+            await _send_final(websocket, json.dumps({"status": status}))
+        except WebSocketDisconnect:
+            pass
         return
 
     pubsub = get_async_redis_client().pubsub()
@@ -75,11 +99,11 @@ async def simulation_websocket(websocket: WebSocket, sim_id: str):
             message = await pubsub.get_message(ignore_subscribe_messages=True, timeout=_POLL_TIMEOUT_SECONDS)
             if message:
                 data = message["data"]
-                await websocket.send_text(data)
-
                 parsed = json.loads(data)
                 if parsed.get("status") in {"completed", "failed"}:
+                    await _send_final(websocket, data)
                     return
+                await websocket.send_text(data)
                 continue
 
             # No pub/sub message this tick -- fall back to the durable row
@@ -90,7 +114,7 @@ async def simulation_websocket(websocket: WebSocket, sim_id: str):
             elapsed += _POLL_TIMEOUT_SECONDS
             current = await _status(simulation_uuid)
             if current in {"completed", "failed"}:
-                await websocket.send_text(json.dumps({"status": current}))
+                await _send_final(websocket, json.dumps({"status": current}))
                 return
 
         await websocket.close(code=1000, reason="Timed out waiting for the simulation to settle")

@@ -41,9 +41,21 @@ class Network(Base):
         DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
     )
 
-    nodes: Mapped[list[Node]] = relationship("Node", back_populates="network", cascade="all, delete-orphan")
-    edges: Mapped[list[Edge]] = relationship("Edge", back_populates="network", cascade="all, delete-orphan")
-    scenarios: Mapped[list[Scenario]] = relationship("Scenario", back_populates="network")
+    # Every child table declares ON DELETE CASCADE on network_id, so deleting
+    # a network is left to the database (passive_deletes): the ORM neither
+    # loads thousands of rows just to delete them one by one nor, for
+    # scenarios, tries to NULL a NOT NULL foreign key. Without the cascade on
+    # scenarios, `ingestion --force` failed with a NotNullViolation as soon as
+    # the network had one saved scenario.
+    nodes: Mapped[list[Node]] = relationship(
+        "Node", back_populates="network", cascade="all, delete-orphan", passive_deletes=True
+    )
+    edges: Mapped[list[Edge]] = relationship(
+        "Edge", back_populates="network", cascade="all, delete-orphan", passive_deletes=True
+    )
+    scenarios: Mapped[list[Scenario]] = relationship(
+        "Scenario", back_populates="network", cascade="all, delete-orphan", passive_deletes=True
+    )
 
 
 class Node(Base):

@@ -22,7 +22,6 @@ from app.models.network import Edge, Node, Scenario, SimulationResult
 from app.services.graph_build import build_graph
 from app.simulation.cascade import (
     _build_supplier_index,
-    calculate_global_efficiency,
     run_cascade,
 )
 from app.simulation.population import calculate_population_impact
@@ -475,7 +474,18 @@ def get_recommendations(
     baseline_failed_count = total_failed
     baseline_efficiency = getattr(simulation, "global_efficiency_after", None)
     if baseline_efficiency is None:
-        baseline_efficiency = calculate_global_efficiency(G_baseline)
+        # A run with no stored post-cascade efficiency (rows written before
+        # the column existed). Every candidate is scored by its post-cascade
+        # efficiency, so the baseline must be the same quantity: rerun the
+        # baseline cascade under the same model. The intact network's
+        # efficiency, used before, is always higher and turned every
+        # efficiency_gain into a negative number.
+        _, _, baseline_efficiency, _, _ = run_cascade(
+            G_baseline,
+            initial_failures,
+            max_waves=settings.max_cascade_waves,
+            enforce_edge_semantics=settings.enforce_edge_semantics,
+        )
 
     all_failed_ids = _failed_ids(waves)
     pop_impact = calculate_population_impact(all_failed_ids, G_baseline)

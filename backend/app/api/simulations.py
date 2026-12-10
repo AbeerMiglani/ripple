@@ -45,9 +45,13 @@ def create_simulation(
         raise HTTPException(status_code=404, detail="Network not found")
 
     requested_ids = {str(node_id) for node_id in req.initial_failures}
+    # Look up only the requested ids: an OSM-scale network has tens of
+    # thousands of nodes, and loading all of them per request was wasted work.
     known_ids = {
         str(node_id)
-        for (node_id,) in db.query(Node.id).filter(Node.network_id == req.network_id).all()
+        for (node_id,) in db.query(Node.id)
+        .filter(Node.network_id == req.network_id, Node.id.in_(list(req.initial_failures)))
+        .all()
     }
     if requested_ids - known_ids:
         raise HTTPException(status_code=422, detail="initial_failures contains nodes outside this network")
