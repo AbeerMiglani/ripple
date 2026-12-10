@@ -421,3 +421,11 @@
     overflow-y: visible;
   }
 }
+
+/* MapLibre's canvas container has no size of its own (its canvas is
+   absolutely positioned). The deck.gl overlay canvas lives inside it
+   (MapView) and sizes itself to its parent, so the container fills the map. */
+.maplibregl-canvas-container {
+  position: absolute;
+  inset: 0;
+}

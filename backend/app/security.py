@@ -1,5 +1,7 @@
 """Small, explicit authentication and abuse-control boundary for the API."""
 
+import base64
+import binascii
 import logging
 import secrets
 from dataclasses import dataclass
@@ -121,12 +123,49 @@ def enforce_rate_limit(request: HTTPConnection) -> None:
         )
 
 
-def websocket_principal(websocket: WebSocket) -> Principal:
-    """Authenticate a browser WebSocket before accepting it.
+#: The WebSocket subprotocol the server selects. A browser offers it together
+#: with the key protocol below; the server answers with this one, so the key
+#: is never echoed back in a response header.
+WS_SUBPROTOCOL = "ripple"
+#: Prefix of the subprotocol that carries the API key, base64url-encoded
+#: without padding (subprotocol names allow only HTTP token characters).
+WS_KEY_PROTOCOL_PREFIX = "ripple.api-key."
 
-    Browsers cannot set arbitrary handshake headers. The query parameter is
-    accepted only for this transport and must be protected by TLS in production.
+
+class InvalidSubprotocolKey(ValueError):
+    """The key subprotocol is present but does not decode to a key."""
+
+
+def _subprotocol_api_key(offered: list[str]) -> str | None:
+    for protocol in offered:
+        if protocol.startswith(WS_KEY_PROTOCOL_PREFIX):
+            encoded = protocol[len(WS_KEY_PROTOCOL_PREFIX) :]
+            try:
+                return base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)).decode("utf-8")
+            except (binascii.Error, UnicodeDecodeError) as exc:
+                raise InvalidSubprotocolKey from exc
+    return None
+
+
+def websocket_subprotocol(websocket: WebSocket) -> str | None:
+    """The subprotocol to accept with: ``ripple`` when the client offered it."""
+    return WS_SUBPROTOCOL if WS_SUBPROTOCOL in websocket.scope.get("subprotocols", []) else None
+
+
+def websocket_principal(websocket: WebSocket) -> Principal:
+    """Authenticate a WebSocket before accepting it.
+
+    Browsers cannot set Authorization or X-API-Key on a WebSocket handshake.
+    They can offer subprotocols, so the key may come as
+    ``ripple.api-key.<base64url key>`` beside ``ripple``. The ``?api_key=``
+    query parameter still works for existing clients, but proxies log URLs,
+    so it is the last resort (the server's own logs redact it).
     """
     value = websocket.headers.get("authorization") or websocket.headers.get("x-api-key")
+    if not value:
+        try:
+            value = _subprotocol_api_key(list(websocket.scope.get("subprotocols", [])))
+        except InvalidSubprotocolKey:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key") from None
     value = value or websocket.query_params.get("api_key")
     return _authenticate(value)

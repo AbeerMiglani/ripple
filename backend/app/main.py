@@ -89,25 +89,69 @@ app.add_middleware(
 )
 app.middleware("http")(add_correlation_id)
 
+#: Sites that may show Ripple in an iframe: this site and the owner's own
+#: domain with its subdomains. Browsers take a list of sites only from CSP
+#: ``frame-ancestors``; X-Frame-Options can say DENY or SAMEORIGIN and nothing
+#: else, so it is not sent.
+FRAME_ANCESTORS = "'self' https://abeermiglani.com https://*.abeermiglani.com"
+
+#: The UI's Content-Security-Policy. vercel.json sends the same string at
+#: Vercel's edge (tests/test_health.py keeps the two equal). What the built UI
+#: loads, checked in a browser with this policy enforced:
+#: - scripts and the MapLibre worker: this origin only (the worker is a
+#:   self-hosted file, see MapView's setWorkerUrl);
+#: - basemap tiles, glyphs and sprites, and every API call: this origin;
+#: - the Inter font: Google Fonts (stylesheet and font files);
+#: - inline styles: the <style> block in index.html and the <style> element
+#:   Cytoscape adds (the browser check saw both blocked without
+#:   'unsafe-inline'), and the style attributes the map libraries set;
+#: - images: data: URLs, and blob: URLs that MapLibre decodes images through
+#:   on browsers without createImageBitmap.
+CONTENT_SECURITY_POLICY = "; ".join(
+    [
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src 'self' https://fonts.gstatic.com",
+        "img-src 'self' data: blob:",
+        "connect-src 'self'",
+        "worker-src 'self'",
+        "child-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        f"frame-ancestors {FRAME_ANCESTORS}",
+    ]
+)
+
+#: Swagger UI and ReDoc (only outside production) load their scripts from a
+#: CDN and run inline code, which the full policy would block.
+API_DOCS_PATHS = ("/docs", "/redoc")
+API_DOCS_CSP = f"frame-ancestors {FRAME_ANCESTORS}"
+
 #: Defence-in-depth headers for every HTTP response, API and bundled UI
 #: alike. vercel.json sets the same ones at Vercel's edge; a container or
-#: Docker deployment had none. ``frame-ancestors`` is the only CSP directive
-#: set here, because it cannot break any script, style or tile the UI loads.
+#: Docker deployment had none.
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
-    "X-Frame-Options": "DENY",
     "Referrer-Policy": "strict-origin-when-cross-origin",
-    "Content-Security-Policy": "frame-ancestors 'none'",
 }
 
 
+def content_security_policy(path: str) -> str:
+    """The policy for a request path: the API docs pages get frame-ancestors only."""
+    if path.startswith(API_DOCS_PATHS):
+        return API_DOCS_CSP
+    return CONTENT_SECURITY_POLICY
+
+
 class SecurityHeadersMiddleware:
-    """Adds SECURITY_HEADERS to every HTTP response it does not already set.
+    """Adds SECURITY_HEADERS and the CSP to every HTTP response that does not set them.
 
     Plain ASGI rather than ``@app.middleware("http")``: that decorator wraps
     each response in BaseHTTPMiddleware, which copies the whole body through
     an extra stream -- the 2 MB frontend bundle and every topology payload
-    included -- just to add four headers.
+    included -- just to add a few headers.
     """
 
     def __init__(self, app: ASGIApp) -> None:
@@ -118,12 +162,16 @@ class SecurityHeadersMiddleware:
             await self.app(scope, receive, send)
             return
 
+        csp = content_security_policy(scope["path"])
+
         async def send_with_headers(message: Message) -> None:
             if message["type"] == "http.response.start":
                 headers = MutableHeaders(scope=message)
                 for name, value in SECURITY_HEADERS.items():
                     if name not in headers:
                         headers.append(name, value)
+                if "Content-Security-Policy" not in headers:
+                    headers.append("Content-Security-Policy", csp)
             await send(message)
 
         await self.app(scope, receive, send_with_headers)

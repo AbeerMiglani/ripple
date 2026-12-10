@@ -103,7 +103,6 @@ export default function RecommendationPanel() {
   const setSimulationResult = useSimulationStore((s) => s.setSimulationResult);
   const setBaselineSimulationId = useSimulationStore((s) => s.setBaselineSimulationId);
   const registerScenario = useSimulationStore((s) => s.registerScenario);
-  const setLastAppliedScenarioId = useSimulationStore((s) => s.setLastAppliedScenarioId);
   const addSimulation = useSimulationStore((s) => s.addSimulation);
   const stopDemo = useDemoStore((s) => s.stop);
   const setSavedNodes = useSimulationStore((s) => s.setSavedNodes);
@@ -173,7 +172,11 @@ export default function RecommendationPanel() {
   );
   const recommendations = mitigations?.slice(0, PANEL_LIMIT);
 
-  const runInterventionSequence = async (rec: MitigationRecommendation, baseline: SimulationResult) => {
+  const runInterventionSequence = async (
+    rec: MitigationRecommendation,
+    baseline: SimulationResult,
+    startedIn: number
+  ) => {
     // The run this intervention was derived from is the baseline to compare
     // it against. Only setting it when none was stored left the session's
     // first run in place, so after a second demo the comparison paired a
@@ -190,8 +193,12 @@ export default function RecommendationPanel() {
       intervention_type: rec.intervention_type,
       created_at: scenario.created_at ?? new Date().toISOString(),
     };
-    registerScenario(entry);
-    setLastAppliedScenarioId(scenario.id);
+    // Recorded either way: the scenario exists on the server. It becomes the
+    // last applied one only while this is still the panel's current work.
+    // That pointer pairs with the stored baseline, and newer work may own it
+    // by now: a stale rerun finishing late used to take it over, and the
+    // newer verified run lost its measured comparison.
+    registerScenario(entry, { makeLastApplied: ownership.isCurrent(startedIn) });
 
     const simData = await apiPost<SimulationResult>(
       "/api/simulations",
@@ -225,7 +232,7 @@ export default function RecommendationPanel() {
     setVerifying(true);
     setVerifyError(null);
     try {
-      const pollData = await runInterventionSequence(reviewSnapshot.rec, reviewSnapshot.baseline);
+      const pollData = await runInterventionSequence(reviewSnapshot.rec, reviewSnapshot.baseline, startedIn);
       // The user moved on to another run while this one was polling: the
       // rerun is kept in history, but it must not take the map back.
       if (!ownership.isCurrent(startedIn)) return;
@@ -257,7 +264,7 @@ export default function RecommendationPanel() {
     });
     try {
       const baselineBefore = result;
-      const pollData = await runInterventionSequence(rec, baselineBefore);
+      const pollData = await runInterventionSequence(rec, baselineBefore, startedIn);
       if (!ownership.isCurrent(startedIn)) return;
       ownership.adopt(pollData.id);
       stopDemo();

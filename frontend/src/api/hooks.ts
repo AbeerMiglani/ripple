@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { CentralityScore, InfraEdge, InfraNode, MitigationRecommendation, Modification, SimulationResult } from "../types";
-import { apiFetch, apiPost } from "./client";
+import { apiFetch, apiFetchAllPages, apiPost } from "./client";
 
 // ---------------------------------------------------------------------------
 // Networks
@@ -13,16 +13,22 @@ export function useNetworks() {
   });
 }
 
+/**
+ * Every asset and link of a network. The server cuts each response at the page
+ * size, so this reads every page (with the server's default page sizes).
+ */
+export async function fetchNetworkTopology(networkId: string): Promise<{ nodes: InfraNode[]; edges: InfraEdge[] }> {
+  const [nodes, edges] = await Promise.all([
+    apiFetchAllPages<InfraNode>(`/api/networks/${networkId}/nodes`, "Failed to fetch network assets", 5_000),
+    apiFetchAllPages<InfraEdge>(`/api/networks/${networkId}/edges`, "Failed to fetch network links", 10_000),
+  ]);
+  return { nodes, edges };
+}
+
 export function useNetworkTopology(networkId: string | null) {
   return useQuery({
     queryKey: ["networks", networkId, "topology"],
-    queryFn: async () => {
-      const [nodes, edges] = await Promise.all([
-        apiFetch<InfraNode[]>(`/api/networks/${networkId}/nodes`, "Failed to fetch network assets"),
-        apiFetch<InfraEdge[]>(`/api/networks/${networkId}/edges`, "Failed to fetch network links"),
-      ]);
-      return { nodes, edges };
-    },
+    queryFn: () => fetchNetworkTopology(networkId as string),
     enabled: !!networkId,
   });
 }

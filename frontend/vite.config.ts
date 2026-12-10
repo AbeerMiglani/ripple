@@ -8,8 +8,40 @@ import path from "path";
 const apiTarget = process.env.VITE_API_TARGET ?? "http://localhost:8000";
 const wsTarget = apiTarget.replace(/^http/, "ws");
 
+/**
+ * The vendor chunk a module goes into, or undefined to let Rollup decide.
+ *
+ * Without this, MapLibre, deck.gl and React went into one 2.1 MB chunk with the
+ * app code, so every deploy made each user download all of it again. Separate
+ * vendor chunks keep their hashed names (and the browser cache) until the
+ * libraries change, and the browser downloads them in parallel. Cytoscape is
+ * left out on purpose: only the lazy topology graph uses it, so it must stay in
+ * that chunk and not load with the page.
+ */
+const VENDOR_CHUNKS: Array<[string, RegExp]> = [
+  ["vendor-maplibre", /\/node_modules\/(maplibre-gl|pmtiles|protomaps-themes-base|@mapbox\/[^/]+)\//],
+  ["vendor-deckgl", /\/node_modules\/(@deck\.gl|@luma\.gl|@loaders\.gl|@math\.gl|@probe\.gl)\/|\/node_modules\/(mjolnir\.js|gl-matrix|fflate|hammerjs)\//],
+  ["vendor-react", /\/node_modules\/(react|react-dom|scheduler|@tanstack\/[^/]+|zustand|use-sync-external-store)\//],
+];
+
+export function vendorChunk(id: string): string | undefined {
+  // Rollup's CommonJS helpers serve React (published as CommonJS). In the app
+  // chunk they would make vendor-react import the app chunk and back.
+  if (id.includes("commonjsHelpers")) return "vendor-react";
+  return VENDOR_CHUNKS.find(([, pattern]) => pattern.test(id))?.[0];
+}
+
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rollupOptions: {
+      output: { manualChunks: vendorChunk },
+    },
+    // maplibre-gl is one prebuilt file of about 1 MB that cannot be split
+    // further. A limit just above it keeps the warning for a chunk that grows
+    // past the largest vendor chunk, in place of a warning on every build.
+    chunkSizeWarningLimit: 1_100,
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),

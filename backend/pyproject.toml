@@ -23,6 +23,11 @@ dependencies = [
     "redis>=5.0,<6",
     # Task queue
     "celery[redis]>=5.4,<6",
+    # kombu 5.7 refuses redis-py below 6.1 when the worker starts
+    # (VersionMismatch), but redis is pinned below 6 above, so pip installed
+    # kombu 5.7 with redis-py 5.3 and the Celery worker could not start.
+    # Remove this pin when redis-py moves to 6.1 or later.
+    "kombu>=5.3.4,<5.7",
     # Simulation engine
     "networkx>=3.3,<4",
     "numpy>=1.26,<3",

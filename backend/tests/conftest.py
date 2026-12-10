@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import importlib.machinery
 import importlib.util
+import os
 import sys
 import uuid
 from types import ModuleType
@@ -152,6 +153,29 @@ LEAN_SETTINGS_DEFAULTS: dict = {
     "cron_secret": None,
     "retention_days": 7,
 }
+
+#: Environment variables Settings reads that are not field names.
+SETTINGS_ENV_ALIASES = ("kv_url",)
+
+
+def _drop_settings_environment(environ=os.environ) -> list[str]:
+    """Remove the variables Settings would read from the test process.
+
+    `_env_file=None` keeps a .env file out, but pydantic-settings still reads
+    exported variables, without regard to case. A shell or CI job that exports
+    the app's own configuration for a running stack (SIMULATION_EXECUTION=inline,
+    NEO4J_ENABLED=false, DATABASE_URL, ...) changed the settings the unit
+    tests run against, and tests of the defaults failed. Tests that need a
+    database read RIPPLE_TEST_DATABASE_URL, which is not a Settings field.
+    """
+    names = {name.lower() for name in LEAN_SETTINGS_DEFAULTS} | set(SETTINGS_ENV_ALIASES)
+    dropped = [key for key in environ if key.lower() in names]
+    for key in dropped:
+        del environ[key]
+    return dropped
+
+
+_drop_settings_environment()
 
 # Real settings, not a MagicMock. A Mock answers every attribute with a truthy
 # Mock, which forced production modules to wrap each settings read in a
@@ -370,3 +394,4 @@ if "app.security" not in sys.modules:
     mock_sec.require_viewer = MagicMock()
     mock_sec.require_admin = MagicMock()
     mock_sec.websocket_principal = MagicMock()
+    mock_sec.websocket_subprotocol = MagicMock(return_value=None)

@@ -11,17 +11,36 @@ function Frame({
   borderColor,
   bg,
   width = 400,
+  passThrough = false,
 }: {
   children: React.ReactNode;
   borderColor?: string;
   bg?: string;
   width?: number;
+  /**
+   * Let pointer events through the scrim to the map, so only the card itself
+   * takes clicks. The empty state asks the user to click assets on the map;
+   * a scrim that took every event made that, wheel zoom and the zoom buttons
+   * impossible until a first run.
+   */
+  passThrough?: boolean;
 }) {
   return (
-    <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "rgba(11,15,20,.65)", zIndex: 5 }}>
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        display: "grid",
+        placeItems: "center",
+        background: "rgba(11,15,20,.65)",
+        zIndex: 5,
+        pointerEvents: passThrough ? "none" : undefined,
+      }}
+    >
       <div
         className="rp-blueprint"
         style={{
+          pointerEvents: "auto",
           width: `min(${width}px, 88%)`,
           padding: 22,
           background: bg ?? "rgba(15,20,25,.97)",
@@ -43,7 +62,7 @@ function Frame({
 
 export function EmptyMapState({ onRunDemo }: { onRunDemo?: () => void }) {
   return (
-    <Frame>
+    <Frame passThrough>
       <div style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "center", textAlign: "center" }}>
         <svg width={30} height={30} viewBox="0 0 24 24" fill="none" stroke="var(--rp-accent)" strokeWidth={1.5}>
           <circle cx="12" cy="12" r="1.6" fill="var(--rp-accent)" stroke="none" />
