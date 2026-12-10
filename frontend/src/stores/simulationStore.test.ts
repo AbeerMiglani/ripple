@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SimulationResult } from "../types";
-import { useSimulationStore } from "./simulationStore";
+import { parseStoredEntries, useSimulationStore } from "./simulationStore";
 
 function completedRun(): SimulationResult {
   return {
@@ -50,5 +50,83 @@ describe("cascade playback", () => {
     // play() advances one wave immediately: the replay starts at wave 0.
     expect(state.currentWave).toBe(0);
     expect([...state.failedNodeIds]).toEqual(["a"]);
+  });
+});
+
+describe("autoplay after a new result (regression)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    useSimulationStore.getState().reset();
+  });
+
+  afterEach(() => {
+    useSimulationStore.getState().pause();
+    vi.useRealTimers();
+  });
+
+  it("starts playback on its own when nothing intervenes", () => {
+    useSimulationStore.getState().setSimulationResult(completedRun());
+    vi.advanceTimersByTime(350);
+    expect(useSimulationStore.getState().isPlaying).toBe(true);
+  });
+
+  it("does not restart playback the user paused before it fired", () => {
+    useSimulationStore.getState().setSimulationResult(completedRun());
+    useSimulationStore.getState().pause();
+    vi.advanceTimersByTime(5_000);
+    const state = useSimulationStore.getState();
+    expect(state.isPlaying).toBe(false);
+    expect(state.currentWave).toBe(-1);
+  });
+
+  it("does not start a newer result that asked for no autoplay (demo pacing)", () => {
+    useSimulationStore.getState().setSimulationResult(completedRun());
+    useSimulationStore.getState().setSimulationResult({ ...completedRun(), id: "sim-2" }, { autoplay: false });
+    vi.advanceTimersByTime(5_000);
+    const state = useSimulationStore.getState();
+    expect(state.result?.id).toBe("sim-2");
+    expect(state.isPlaying).toBe(false);
+    expect(state.currentWave).toBe(-1);
+  });
+
+  it("does nothing after a reset", () => {
+    useSimulationStore.getState().setSimulationResult(completedRun());
+    useSimulationStore.getState().reset();
+    vi.advanceTimersByTime(5_000);
+    expect(useSimulationStore.getState().isPlaying).toBe(false);
+  });
+
+  it("does not override a scrub to a specific wave", () => {
+    useSimulationStore.getState().setSimulationResult(completedRun());
+    useSimulationStore.getState().setWave(1);
+    vi.advanceTimersByTime(5_000);
+    const state = useSimulationStore.getState();
+    expect(state.isPlaying).toBe(false);
+    expect(state.currentWave).toBe(1);
+  });
+});
+
+describe("parseStoredEntries (regression)", () => {
+  const good = { id: "s1", network_id: "n1", initial_failures: ["a"] };
+
+  it("keeps well-formed entries", () => {
+    expect(parseStoredEntries(JSON.stringify([good]))).toEqual([good]);
+  });
+
+  it.each([null, "", "not json", "{}", "null", "42", '"text"'])("returns [] for %j", (raw) => {
+    expect(parseStoredEntries(raw)).toEqual([]);
+  });
+
+  it("drops malformed entries and keeps the rest", () => {
+    const raw = JSON.stringify([
+      good,
+      null,
+      "s2",
+      { id: 3, network_id: "n1", initial_failures: [] },
+      { id: "s4", initial_failures: [] },
+      { id: "s5", network_id: "n1" },
+      { id: "s6", network_id: "n1", initial_failures: [7] },
+    ]);
+    expect(parseStoredEntries(raw)).toEqual([good]);
   });
 });

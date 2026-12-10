@@ -58,6 +58,7 @@ export default function WaveBreakdown() {
             <button
               key={i}
               onClick={() => setWave(open ? Math.max(0, i - 1) : i)}
+              aria-pressed={open}
               style={{
                 display: "flex",
                 alignItems: "flex-start",

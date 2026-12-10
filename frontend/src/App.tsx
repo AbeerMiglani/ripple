@@ -1,7 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import MapView from "./components/MapView";
-import GraphView from "./components/GraphView";
 import ControlPanel from "./components/ControlPanel";
 import CriticalityPanel from "./components/CriticalityPanel";
 import ScenarioCompare from "./components/ScenarioCompare";
@@ -13,11 +12,16 @@ import ExplainPanel from "./components/ExplainPanel";
 import DemoBar from "./components/DemoBar";
 import DemoRunner from "./demo/DemoRunner";
 import CollapsiblePane from "./components/shared/CollapsiblePane";
+import PaneErrorBoundary from "./components/shared/PaneErrorBoundary";
 import { UI_FLAGS } from "./config/uiFlags";
 import { useDemoStore } from "./demo/demoStore";
 import { useNetworks, useNetworkTopology } from "./api/hooks";
 import { useUIStore } from "./stores/uiStore";
 import { useSimulationStore } from "./stores/simulationStore";
+
+// Cytoscape is about a fifth of the bundle and the topology pane starts
+// collapsed, so the graph view is loaded only when the pane is first opened.
+const GraphView = lazy(() => import("./components/GraphView"));
 
 interface LogEntry {
   t: string;
@@ -81,7 +85,7 @@ function timeNow() {
 }
 
 /** Client-side event log: real transitions this session observed, not fabricated data. */
-function useEventLog(): LogEntry[] {
+function useEventLog(enabled: boolean): LogEntry[] {
   const [log, setLog] = useState<LogEntry[]>([]);
   const result = useSimulationStore((s) => s.result);
   const isRunning = useSimulationStore((s) => s.isRunning);
@@ -89,8 +93,12 @@ function useEventLog(): LogEntry[] {
   const networkId = useUIStore((s) => s.networkId);
   const { data: topology } = useNetworkTopology(networkId);
 
-  const push = (msg: string, tone: LogEntry["tone"], tag: string) =>
+  // With the footer hidden (UI_FLAGS.eventLogFooter) nothing reads the log,
+  // so nothing is recorded.
+  const push = (msg: string, tone: LogEntry["tone"], tag: string) => {
+    if (!enabled) return;
     setLog((prev) => [{ t: timeNow(), msg, tone, tag }, ...prev].slice(0, 20));
+  };
 
   useEffect(() => {
     if (topology) push(`Network loaded — ${topology.nodes.length} assets, ${topology.edges.length} links`, "info", "Seed");
@@ -158,7 +166,7 @@ const App: React.FC = () => {
     return { text: "Cascade recorded", color: "var(--rp-ok)" };
   }, [isRunning, runError, result]);
 
-  const log = useEventLog();
+  const log = useEventLog(UI_FLAGS.eventLogFooter);
 
   const demoPhase = useDemoStore((s) => s.phase);
   const isDemoRunning = demoPhase !== "idle" && demoPhase !== "error" && demoPhase !== "complete";
@@ -204,7 +212,7 @@ const App: React.FC = () => {
   }
 
   return (
-    <div className="rp-root" style={{ width: "100%", height: "100vh", display: "flex", flexDirection: "column" }}>
+    <div className="rp-root rp-app">
       {/* Headless: owns the demo run and paces its beats. Renders nothing. */}
       <DemoRunner />
 
@@ -246,6 +254,7 @@ const App: React.FC = () => {
         <div style={{ display: "flex", alignItems: "center", gap: 9, padding: "5px 10px", background: "var(--rp-surface-2)", border: "1px solid var(--rp-divider)" }}>
           <span style={{ width: 5, height: 5, background: "var(--rp-teal)", display: "block", flexShrink: 0 }} />
           <select
+            aria-label="Network"
             value={networkId || ""}
             onChange={(e) => setNetworkId(e.target.value)}
             style={{
@@ -299,14 +308,29 @@ const App: React.FC = () => {
       </header>
 
       {/* ---------- main ---------- */}
-      <main style={{ flex: 1, display: "flex", overflow: "hidden" }}>
+      {/* Layout lives in tokens.css (.rp-main and friends) so that narrow
+          screens can stack the map above the panels; inline styles cannot be
+          overridden by a media query. */}
+      <main className="rp-main">
         {/* Collapsed on load: the graph is for tinkering, the map carries the
             story. It is one click and a drag away for anyone who wants it. */}
+        <div className="rp-topology-slot">
         <CollapsiblePane title="Topology" defaultOpen={false} defaultWidth={380}>
-          <GraphView nodes={topology.nodes} edges={topology.edges} />
+          <PaneErrorBoundary what="topology graph">
+            <Suspense
+              fallback={
+                <div role="status" style={{ padding: 16, fontSize: 12, color: "var(--rp-mute)" }}>
+                  Loading topology graph…
+                </div>
+              }
+            >
+              <GraphView nodes={topology.nodes} edges={topology.edges} />
+            </Suspense>
+          </PaneErrorBoundary>
         </CollapsiblePane>
+        </div>
 
-        <div style={{ flex: 1, minWidth: 0, position: "relative", borderRight: "1px solid var(--rp-divider)", display: "flex", flexDirection: "column" }}>
+        <div className="rp-map-col">
           <div
             style={{
               padding: "8px 16px",
@@ -330,10 +354,7 @@ const App: React.FC = () => {
 
         {/* Impact and waves lead: they are what the demo is narrating, and they
             should be readable without scrolling. The manual controls follow. */}
-        <div
-          ref={sidebarRef}
-          style={{ width: 372, maxWidth: "100%", flex: "none", display: "flex", flexDirection: "column", background: "var(--rp-surface)", overflowY: "auto" }}
-        >
+        <div ref={sidebarRef} className="rp-sidebar">
           <div style={STORY_HIGHLIGHT(isDemoRunning)}>
             <ImpactSummary />
             <WaveBreakdown />

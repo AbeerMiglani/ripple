@@ -119,8 +119,8 @@ export interface SimulationResult {
   has_unresolved_overlap?: boolean;
   /** False when the cascade was truncated at the wave guardrail. */
   cascade_stabilized?: boolean;
-  global_efficiency_before: number;
-  global_efficiency_after: number;
+  global_efficiency_before: number | null;
+  global_efficiency_after: number | null;
   /** The scenario this run applied; null for a run on the unmodified network. */
   scenario_id?: string | null;
   status: "pending" | "running" | "completed" | "failed";

@@ -61,6 +61,41 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(payload, default=str)
 
 
+#: Query parameters that carry a credential. The WebSocket accepts its API key
+#: as ``?api_key=`` (browsers cannot set handshake headers), and uvicorn logs
+#: every WebSocket and HTTP request line with its full query string, so the
+#: key was written to the server log in plain text.
+#: ``%5F`` too: Starlette decodes ``api%5Fkey`` to ``api_key`` and accepts it.
+_SECRET_QUERY_PARAM = re.compile(r"(?i)([?&]api(?:_|%5f|-)?key=)[^&\s\"']*")
+
+
+def redact_secrets(text: str) -> str:
+    """Replace the value of every credential query parameter in ``text``."""
+    return _SECRET_QUERY_PARAM.sub(r"\1[redacted]", text)
+
+
+class RedactSecretsFilter(logging.Filter):
+    """Redacts credential query parameters from a record's message and args.
+
+    Args are rewritten one by one rather than collapsed into the message:
+    uvicorn's access formatter unpacks ``record.args`` positionally.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.msg, str):
+            record.msg = redact_secrets(record.msg)
+        if isinstance(record.args, tuple):
+            record.args = tuple(redact_secrets(a) if isinstance(a, str) else a for a in record.args)
+        elif isinstance(record.args, dict):
+            record.args = {k: redact_secrets(v) if isinstance(v, str) else v for k, v in record.args.items()}
+        return True
+
+
+#: Loggers that write request lines. A filter on a logger only sees records
+#: created on that logger, so each one is named rather than relying on root.
+_REQUEST_LINE_LOGGERS = ("uvicorn.error", "uvicorn.access")
+
+
 def configure_logging(level: int = logging.INFO) -> None:
     """Install the JSON handler on the root logger.
 
@@ -73,10 +108,16 @@ def configure_logging(level: int = logging.INFO) -> None:
     handler = logging.StreamHandler()
     handler.setFormatter(JsonFormatter())
     handler.addFilter(CorrelationIdFilter())
+    handler.addFilter(RedactSecretsFilter())
 
     root = logging.getLogger()
     root.setLevel(level)
     root.handlers = [handler]
+
+    for name in _REQUEST_LINE_LOGGERS:
+        logger = logging.getLogger(name)
+        if not any(isinstance(f, RedactSecretsFilter) for f in logger.filters):
+            logger.addFilter(RedactSecretsFilter())
 
 
 #: Standard-ish header name for a request-correlation id, echoed back on the

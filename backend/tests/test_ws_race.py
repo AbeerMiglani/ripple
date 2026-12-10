@@ -178,3 +178,86 @@ async def test_idle_poll_falls_back_to_the_row_when_pubsub_stays_silent(monkeypa
     await simulation_websocket(ws, str(uuid.uuid4()))
 
     assert json.loads(ws.sent[-1]) == {"status": "completed"}
+
+
+# ---------------------------------------------------------------------------
+# Handshake rate limiting and clean close (regressions)
+# ---------------------------------------------------------------------------
+
+
+async def test_rate_limited_handshake_closes_1013_before_any_lookup(monkeypatch):
+    """The WebSocket handshake used to bypass the per-client rate limit that
+    guards every HTTP route, although each open socket polls the database."""
+    from fastapi import HTTPException
+
+    monkeypatch.setattr(
+        "app.api.ws.enforce_rate_limit",
+        MagicMock(side_effect=HTTPException(status_code=429, detail="Rate limit exceeded")),
+    )
+    principal = MagicMock()
+    monkeypatch.setattr("app.api.ws.websocket_principal", principal)
+    monkeypatch.setattr("app.api.ws._current_status", MagicMock(side_effect=AssertionError("no DB lookup")))
+
+    ws = _FakeWebSocket()
+    await simulation_websocket(ws, str(uuid.uuid4()))
+
+    assert ws.accepted is False
+    assert ws.closed == (1013, "Rate limit exceeded")
+    principal.assert_not_called()
+
+
+async def test_unavailable_limiter_closes_1013_service_unavailable(monkeypatch):
+    from fastapi import HTTPException
+
+    monkeypatch.setattr(
+        "app.api.ws.enforce_rate_limit",
+        MagicMock(side_effect=HTTPException(status_code=503, detail="Request limiter unavailable")),
+    )
+    ws = _FakeWebSocket()
+    await simulation_websocket(ws, str(uuid.uuid4()))
+
+    assert ws.accepted is False
+    assert ws.closed == (1013, "Service unavailable")
+
+
+async def test_rate_limiter_receives_the_websocket(monkeypatch):
+    limiter = MagicMock()
+    monkeypatch.setattr("app.api.ws.enforce_rate_limit", limiter)
+    monkeypatch.setattr("app.api.ws.websocket_principal", MagicMock())
+    monkeypatch.setattr("app.api.ws._current_status", lambda _sid: "completed")
+
+    ws = _FakeWebSocket()
+    await simulation_websocket(ws, str(uuid.uuid4()))
+
+    limiter.assert_called_once_with(ws)
+
+
+async def test_settled_status_is_followed_by_a_normal_close(monkeypatch):
+    monkeypatch.setattr("app.api.ws.enforce_rate_limit", MagicMock())
+    monkeypatch.setattr("app.api.ws.websocket_principal", MagicMock())
+    monkeypatch.setattr("app.api.ws._current_status", lambda _sid: "failed")
+
+    ws = _FakeWebSocket()
+    await simulation_websocket(ws, str(uuid.uuid4()))
+
+    assert json.loads(ws.sent[-1]) == {"status": "failed"}
+    assert ws.closed == (1000, None)
+
+
+async def test_terminal_pubsub_message_is_followed_by_a_normal_close(monkeypatch):
+    monkeypatch.setattr("app.api.ws.enforce_rate_limit", MagicMock())
+    monkeypatch.setattr("app.api.ws.websocket_principal", MagicMock())
+    monkeypatch.setattr("app.api.ws._current_status", lambda _sid: "running")
+    fake_pubsub = _FakePubSub(
+        messages=[
+            {"data": json.dumps({"status": "running", "wave": 1})},
+            {"data": json.dumps({"status": "completed"})},
+        ]
+    )
+    monkeypatch.setattr("app.api.ws.get_async_redis_client", lambda: _FakeAsyncRedis(fake_pubsub))
+
+    ws = _FakeWebSocket()
+    await simulation_websocket(ws, str(uuid.uuid4()))
+
+    assert [json.loads(m)["status"] for m in ws.sent] == ["running", "completed"]
+    assert ws.closed == (1000, None)

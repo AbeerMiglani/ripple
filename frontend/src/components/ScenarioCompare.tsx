@@ -226,7 +226,7 @@ const ScenarioCompare: React.FC = () => {
               </span>
             )}
             <p style={{ margin: "3px 0", fontSize: 12 }}>Waves: {data.baseline_result.waves.length}</p>
-            {data.baseline_result.global_efficiency_after !== null && (
+            {data.baseline_result.global_efficiency_after != null && (
               <p style={{ margin: "3px 0", fontSize: 12 }}>Final eff: {data.baseline_result.global_efficiency_after.toFixed(3)}</p>
             )}
           </div>
@@ -247,7 +247,7 @@ const ScenarioCompare: React.FC = () => {
               </span>
             )}
             <p style={{ margin: "3px 0", fontSize: 12 }}>Waves: {data.scenario_result.waves.length}</p>
-            {data.scenario_result.global_efficiency_after !== null && (
+            {data.scenario_result.global_efficiency_after != null && (
               <p style={{ margin: "3px 0", fontSize: 12 }}>Final eff: {data.scenario_result.global_efficiency_after.toFixed(3)}</p>
             )}
           </div>

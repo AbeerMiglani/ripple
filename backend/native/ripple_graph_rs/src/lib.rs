@@ -51,10 +51,18 @@ fn global_efficiency_impl(num_nodes: usize, edges: &[(usize, usize)], n_baseline
 
     // Embarrassingly parallel: each source's BFS only reads the shared
     // adjacency list and owns its own visited/queue state.
-    let total: f64 = (0..num_nodes)
+    //
+    // The per-source sums are collected in source order and added
+    // sequentially. A parallel `.sum()` groups the additions by how rayon
+    // happens to split the work, and floating-point addition is not
+    // associative, so the last bits of the result could change from run to
+    // run. The recommendation engine ranks candidates by comparing these
+    // values, so they must be reproducible.
+    let per_source: Vec<f64> = (0..num_nodes)
         .into_par_iter()
         .map(|source| bfs_sum_inverse_distances(source, &adjacency))
-        .sum();
+        .collect();
+    let total: f64 = per_source.iter().sum();
 
     total / denom
 }
@@ -124,6 +132,37 @@ mod tests {
         let edges = vec![(0, 1), (1, 2)];
         let eff = global_efficiency_impl(3, &edges, None);
         assert!((eff - 0.416666).abs() < 0.001);
+    }
+
+    #[test]
+    fn result_is_bit_identical_for_any_thread_count() {
+        // A deterministic pseudo-random directed graph large enough for rayon
+        // to split the work differently with different pool sizes.
+        let n = 600usize;
+        let mut state: u64 = 0x2545_F491_4F6C_DD1D;
+        let mut edges = Vec::new();
+        for u in 0..n {
+            for _ in 0..3 {
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                edges.push((u, (state % n as u64) as usize));
+            }
+        }
+        let run = |threads: usize| {
+            rayon::ThreadPoolBuilder::new()
+                .num_threads(threads)
+                .build()
+                .unwrap()
+                .install(|| global_efficiency_impl(n, &edges, None))
+        };
+        let reference = run(1);
+        assert!(reference > 0.0);
+        for threads in [2, 3, 4, 7, 8] {
+            for _ in 0..3 {
+                assert_eq!(run(threads).to_bits(), reference.to_bits(), "threads={threads}");
+            }
+        }
     }
 
     #[test]

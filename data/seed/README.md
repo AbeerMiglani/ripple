@@ -17,9 +17,9 @@ traffic-like relationships are synthetic estimates.
 
 ## Naming and data limits
 
-Names use synthetic numbering such as `Junction 1`, `Hospital 1`, and
-`Substation 1`. They are synthetic labels,
-not real institution or road names. The dataset does not provide exact
+Names use synthetic codes such as `Road Junction RJ-01`, `Hospital MC-01`,
+`Grid Substation PS-01`, `Water Facility WS-01` and `Cell Tower TC-01`. They
+are synthetic labels, not real institution or road names. The dataset does not provide exact
 population figures, observed traffic demand, or engineering failure data.
 
 ## Provenance vocabulary

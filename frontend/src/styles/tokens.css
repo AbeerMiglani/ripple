@@ -309,3 +309,115 @@
     opacity: 0;
   }
 }
+
+/*
+ * — keyboard focus —
+ * Square corners and hairline borders meant the browser's default focus ring
+ * was often hidden by an adjacent hairline or clipped by overflow. One
+ * visible ring for every focusable control, shown for keyboard focus only.
+ */
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--rp-accent);
+  outline-offset: 2px;
+}
+.rp-section-header:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Visually hidden text that screen readers still announce. */
+.rp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/*
+ * — reduced motion —
+ * Spinners, skeleton shimmer and the failure pulse are decoration; the state
+ * they signal is also given in text. Users who ask the OS for less motion get
+ * none of them.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .rp-skel,
+  .rp-spin {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/*
+ * — application layout —
+ * Desktop: topology spine | map | 372px panel column, filling the viewport.
+ * Narrow screens (phones, small tablets) stack the map above the panels and
+ * let the page scroll: side by side, the fixed-width panel column took the
+ * whole width and squeezed the map to nothing. The topology graph is hidden
+ * there; it is not usable at that size.
+ */
+.rp-app {
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.rp-main {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  min-height: 0;
+}
+.rp-topology-slot {
+  display: contents;
+}
+.rp-map-col {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  border-right: 1px solid var(--rp-divider);
+  display: flex;
+  flex-direction: column;
+}
+.rp-sidebar {
+  width: 372px;
+  max-width: 100%;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--rp-surface);
+  overflow-y: auto;
+}
+
+@media (max-width: 900px) {
+  .rp-app {
+    height: auto;
+    min-height: 100vh;
+  }
+  .rp-main {
+    flex-direction: column;
+    overflow: visible;
+  }
+  .rp-topology-slot {
+    display: none;
+  }
+  .rp-map-col {
+    flex: none;
+    height: 62vh;
+    min-height: 360px;
+    border-right: none;
+    border-bottom: 1px solid var(--rp-divider);
+  }
+  .rp-sidebar {
+    width: 100%;
+    overflow-y: visible;
+  }
+}

@@ -193,3 +193,73 @@ async def test_middleware_resets_the_context_var_after_the_request():
     # Must not leak into whatever runs next on this task -- a later request,
     # or a log line from code that is not handling any request at all.
     assert correlation_id_var.get() == "-"
+
+
+# ---------------------------------------------------------------------------
+# Credential redaction (regression): uvicorn logged ?api_key=... in plain text
+# ---------------------------------------------------------------------------
+
+
+def _uvicorn_record(logger_name: str, msg: str, args: tuple) -> logging.LogRecord:
+    return logging.LogRecord(logger_name, logging.INFO, __file__, 1, msg, args, None)
+
+
+def test_websocket_request_line_is_redacted():
+    from app.logging_config import RedactSecretsFilter
+
+    # The exact shape uvicorn's websocket protocol logs on accept.
+    record = _uvicorn_record(
+        "uvicorn.error",
+        '%s - "WebSocket %s" [accepted]',
+        ("127.0.0.1:5000", "/api/ws/simulations/abc?api_key=SECRET-KEY&x=1"),
+    )
+    assert RedactSecretsFilter().filter(record) is True
+    message = record.getMessage()
+    assert "SECRET-KEY" not in message
+    assert "api_key=[redacted]&x=1" in message
+
+
+def test_access_log_args_keep_their_shape_for_uvicorn_formatter():
+    """uvicorn's AccessFormatter unpacks record.args into five fields."""
+    from app.logging_config import RedactSecretsFilter
+
+    record = _uvicorn_record(
+        "uvicorn.access",
+        '%s - "%s %s HTTP/%s" %d',
+        ("127.0.0.1:5000", "GET", "/api/networks?API_KEY=k1", "1.1", 200),
+    )
+    RedactSecretsFilter().filter(record)
+    client, method, path, version, status = record.args
+    assert (client, method, version, status) == ("127.0.0.1:5000", "GET", "1.1", 200)
+    assert path == "/api/networks?API_KEY=[redacted]"
+
+
+@pytest.mark.parametrize(
+    "line, expected",
+    [
+        ("/p?api%5Fkey=S1&x=1", "/p?api%5Fkey=[redacted]&x=1"),
+        ("/p?apikey=S2", "/p?apikey=[redacted]"),
+        ("/p?api-key=S3", "/p?api-key=[redacted]"),
+        ("/p?key=public&other_api_key=1", "/p?key=public&other_api_key=1"),
+        ("no query string here", "no query string here"),
+    ],
+)
+def test_redact_secrets_variants(line, expected):
+    from app.logging_config import redact_secrets
+
+    assert redact_secrets(line) == expected
+
+
+def test_configure_logging_installs_the_filter_on_request_line_loggers():
+    from app.logging_config import RedactSecretsFilter, configure_logging
+
+    root = logging.getLogger()
+    saved = (root.handlers[:], root.level)
+    try:
+        configure_logging()
+        configure_logging()  # idempotent: no duplicate filters
+        for name in ("uvicorn.error", "uvicorn.access"):
+            filters = [f for f in logging.getLogger(name).filters if isinstance(f, RedactSecretsFilter)]
+            assert len(filters) == 1, name
+    finally:
+        root.handlers, root.level = saved[0], saved[1]

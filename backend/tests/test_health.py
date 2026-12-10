@@ -144,3 +144,36 @@ def test_the_frontend_build_is_served_below_the_api():
     assert out["range"] == [206, 10]
     assert out["api"] == {"api": True}
     assert out["unknown_api"] == [404, "application/json"]
+
+
+def test_every_response_carries_the_security_headers():
+    """A container deployment served the API and the bundled UI with none of
+    the hardening headers Vercel adds at its edge (vercel.json)."""
+    script = (
+        "import json\n"
+        "from fastapi.testclient import TestClient\n"
+        "from app.main import app\n"
+        "client = TestClient(app)\n"
+        "out = {}\n"
+        "for path in ('/health/live', '/api/does-not-exist'):\n"
+        "    r = client.get(path)\n"
+        "    out[path] = {k: r.headers.get(k) for k in (\n"
+        "        'x-content-type-options', 'x-frame-options', 'referrer-policy', 'content-security-policy')}\n"
+        "print(json.dumps(out))\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", script], cwd=BACKEND_DIR, capture_output=True, text=True, timeout=60
+    )
+    if result.returncode != 0:
+        if "ModuleNotFoundError" in result.stderr or "ImportError" in result.stderr:
+            pytest.skip(f"full backend dependencies not importable in this environment:\n{result.stderr}")
+        raise AssertionError(f"security header subprocess failed:\n{result.stderr}")
+
+    headers_by_path = json.loads(result.stdout.strip().splitlines()[-1])
+    for path, headers in headers_by_path.items():
+        assert headers == {
+            "x-content-type-options": "nosniff",
+            "x-frame-options": "DENY",
+            "referrer-policy": "strict-origin-when-cross-origin",
+            "content-security-policy": "frame-ancestors 'none'",
+        }, path

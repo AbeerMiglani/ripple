@@ -13,6 +13,7 @@
  */
 
 import { useEffect, useRef, useCallback, useState, useMemo } from "react";
+import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 // maplibre-gl 6 switched to ESM-only distribution with no default export
 // (named exports only); a namespace import still gives maplibregl.Map,
 // maplibregl.NavigationControl etc. exactly as the default import used to.
@@ -160,10 +161,14 @@ export default function MapView({ nodes, edges }: MapViewProps) {
   // updateLayers below, every one of those frames rebuilt the node lookup,
   // re-filtered the full edge list, and reconstructed all three deck.gl layers,
   // for as long as the map was open.
+  //
+  // Off entirely for users who ask the OS for reduced motion: failed assets
+  // are still drawn in the wave colour, only the pulsing stops.
   const [pulseRadius, setPulseRadius] = useState(1);
   const hasFailedNodes = failedNodeIds.size > 0;
+  const reducedMotion = usePrefersReducedMotion();
   useEffect(() => {
-    if (!hasFailedNodes) {
+    if (!hasFailedNodes || reducedMotion) {
       setPulseRadius(1);
       return;
     }
@@ -176,7 +181,7 @@ export default function MapView({ nodes, edges }: MapViewProps) {
     };
     frame = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frame);
-  }, [hasFailedNodes]);
+  }, [hasFailedNodes, reducedMotion]);
 
   // Node lookup for edge rendering and the blast-radius layer.
   const nodeById = useNodeLookup(nodes);
@@ -437,7 +442,12 @@ export default function MapView({ nodes, edges }: MapViewProps) {
 
   return (
     <div style={{ width: "100%", height: "100%", position: "relative" }}>
-      <div ref={containerRef} style={{ width: "100%", height: "100%", position: "relative" }} />
+      <div
+        ref={containerRef}
+        role="region"
+        aria-label="Infrastructure map: assets coloured by type and by the cascade wave in which they failed"
+        style={{ width: "100%", height: "100%", position: "relative" }}
+      />
 
       {/* ---------- layers control (top-right, under nav controls) ---------- */}
       <div
@@ -457,9 +467,10 @@ export default function MapView({ nodes, edges }: MapViewProps) {
       >
         <button
           onClick={() => setLayersOpen((v) => !v)}
+          aria-expanded={layersOpen}
           style={{ display: "flex", alignItems: "center", gap: 7, padding: "2px 2px 5px", background: "transparent", border: "none", cursor: "pointer", textAlign: "left", width: "100%" }}
         >
-          <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="var(--rp-accent)" strokeWidth={1.5} style={{ flexShrink: 0 }}>
+          <svg aria-hidden="true" width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="var(--rp-accent)" strokeWidth={1.5} style={{ flexShrink: 0 }}>
             <path d="M12 2l9 5-9 5-9-5 9-5zM3 12l9 5 9-5M3 17l9 5 9-5" />
           </svg>
           <span style={{ fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--rp-dim)" }}>Layers</span>

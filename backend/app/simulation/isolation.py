@@ -6,8 +6,8 @@ shared baseline would silently degrade every subsequent scenario in the same
 process, and the symptom -- a second run scoring worse than the first for no
 reason -- would read as a modelling result rather than a bug.
 
-This module makes the guarantee explicit at the call site and, outside
-production, verifies it on the way out instead of trusting it.
+This module makes the guarantee explicit at the call site and verifies it on
+the way out instead of trusting it (pass ``verify=False`` to skip the check).
 
 It deliberately imports no database driver: the simulation package stays
 runnable standalone, and ``app.services.graph_sync`` re-exports these names for

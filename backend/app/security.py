@@ -5,6 +5,7 @@ import secrets
 from dataclasses import dataclass
 
 from fastapi import HTTPException, Request, WebSocket, status
+from starlette.requests import HTTPConnection
 
 from app.config import settings
 from app.db.redis import get_redis_client
@@ -68,7 +69,7 @@ async def require_admin(request: Request) -> Principal:
     return principal
 
 
-def client_address(request: Request) -> str:
+def client_address(request: HTTPConnection) -> str:
     """The address rate limits are counted against.
 
     Behind a reverse proxy every request arrives from the proxy, so the
@@ -85,8 +86,11 @@ def client_address(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def enforce_rate_limit(request: Request) -> None:
+def enforce_rate_limit(request: HTTPConnection) -> None:
     """Bound API abuse with a fixed-window Redis counter.
+
+    Takes an HTTPConnection so the same limiter also guards the WebSocket
+    handshake (a WebSocket is an HTTPConnection, not a Request).
 
     Authentication is the primary boundary. This intentionally fails closed in
     production when the limiter cannot reach Redis.

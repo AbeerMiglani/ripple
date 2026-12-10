@@ -10,6 +10,8 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.datastructures import MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app import models as _models  # noqa: F401  # Registers ORM mappers before any relationship is resolved
 from app.api.internal import router as internal_router
@@ -86,6 +88,48 @@ app.add_middleware(
     expose_headers=["X-Total-Count", "X-Has-More", REQUEST_ID_HEADER],
 )
 app.middleware("http")(add_correlation_id)
+
+#: Defence-in-depth headers for every HTTP response, API and bundled UI
+#: alike. vercel.json sets the same ones at Vercel's edge; a container or
+#: Docker deployment had none. ``frame-ancestors`` is the only CSP directive
+#: set here, because it cannot break any script, style or tile the UI loads.
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Content-Security-Policy": "frame-ancestors 'none'",
+}
+
+
+class SecurityHeadersMiddleware:
+    """Adds SECURITY_HEADERS to every HTTP response it does not already set.
+
+    Plain ASGI rather than ``@app.middleware("http")``: that decorator wraps
+    each response in BaseHTTPMiddleware, which copies the whole body through
+    an extra stream -- the 2 MB frontend bundle and every topology payload
+    included -- just to add four headers.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_headers(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                for name, value in SECURITY_HEADERS.items():
+                    if name not in headers:
+                        headers.append(name, value)
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
+
+
+app.add_middleware(SecurityHeadersMiddleware)
 
 app.include_router(networks_router, prefix="/api")
 app.include_router(simulations_router, prefix="/api")
