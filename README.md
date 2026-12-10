@@ -336,6 +336,10 @@ All commands run from the repository root unless stated.
 | Database-backed tests | `cd backend && RIPPLE_TEST_DATABASE_URL=postgresql+psycopg2://… pytest tests/test_network_delete_cascade.py tests/test_migrations.py` | a **disposable** migrated database |
 | End-to-end | `RIPPLE_BASE_URL=http://localhost:8000/api python e2e_test.py` | a running, seeded stack |
 
+Run the unit suite without the local-stack overrides (`DATABASE_URL`,
+`REDIS_URL`, `SIMULATION_EXECUTION`, `NEO4J_ENABLED`) in the shell: a few
+tests assert the default settings and fail when those variables are set.
+
 The CI workflow (`.github/workflows/ci.yml`) runs all of these. Its
 `integration` job starts PostGIS and Redis service containers, migrates,
 checks for drift, seeds, forces a re-seed over a saved scenario, and runs the
