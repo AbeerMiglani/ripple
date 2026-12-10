@@ -10,7 +10,7 @@
  * Lower-ranked candidates keep the original one-click apply — the mockup
  * itself only stages the top candidate; alternatives are informational.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSimulationStore, StoredScenario } from "../stores/simulationStore";
 import { useUIStore } from "../stores/uiStore";
 import { createScenario, useMitigations, useNetworkTopology, pollSimulationUntilSettled } from "../api/hooks";
@@ -89,6 +89,13 @@ function interventionOutcome(baseline: SimulationResult, scenario: SimulationRes
 /** The top-ranked candidate plus this many minus one alternatives. */
 const PANEL_LIMIT = 5;
 
+/** "−3" for a reduction, "0" for none: never the "−0" the card used to show. */
+function reductionLabel(n: number): string {
+  if (n > 0) return `−${n}`;
+  if (n < 0) return `+${-n}`;
+  return "0";
+}
+
 export default function RecommendationPanel() {
   const result = useSimulationStore((s) => s.result);
   const isRunning = useSimulationStore((s) => s.isRunning);
@@ -128,10 +135,37 @@ export default function RecommendationPanel() {
   const [showAlts, setShowAlts] = useState(false);
   const reviewing = !!reviewSnapshot;
 
-  // Lower-rank one-click apply state (unchanged behaviour).
-  const [applied, setApplied] = useState<Set<number>>(new Set());
-  const [applying, setApplying] = useState<Set<number>>(new Set());
-  const [applyErrors, setApplyErrors] = useState<Map<number, string>>(new Map());
+  // Lower-rank one-click apply state. Keyed by the run the recommendation was
+  // derived from *and* its rank: a rank alone named a different candidate as
+  // soon as the active run changed, so a new run's alternative #2 showed
+  // "✓ Applied" because an older run's #2 had been.
+  const [applied, setApplied] = useState<Set<string>>(new Set());
+  const [applying, setApplying] = useState<Set<string>>(new Set());
+  const [applyErrors, setApplyErrors] = useState<Map<string, string>>(new Map());
+  const busy = verifying || applying.size > 0;
+
+  // The local state above describes one line of work: the run a review
+  // started from and the reruns this panel itself adopted. Any other change
+  // of the active run (a new simulation, a pick from history, the demo) used
+  // to leave it all in place, so the card kept showing the previous
+  // intervention, frozen as "Verified", on top of an unrelated run.
+  const ownedResultIds = useRef<Set<string>>(new Set());
+  const session = useRef(0);
+  const currentResultId = result?.id ?? null;
+  useEffect(() => {
+    if (currentResultId !== null && ownedResultIds.current.has(currentResultId)) return;
+    session.current += 1;
+    ownedResultIds.current = new Set(currentResultId ? [currentResultId] : []);
+    setReviewSnapshot(null);
+    setVerifying(false);
+    setVerifyError(null);
+    setVerified(null);
+    setAppliedOutcome(null);
+    setShowAlts(false);
+    setApplied(new Set());
+    setApplying(new Set());
+    setApplyErrors(new Map());
+  }, [currentResultId]);
 
   // Shared with ImpactSummary and ExplainPanel: one request per run, sliced here.
   const { data: mitigations, isLoading, isError, error } = useMitigations(
@@ -186,11 +220,16 @@ export default function RecommendationPanel() {
   };
 
   const handleRunVerifiedRerun = async () => {
-    if (!reviewSnapshot) return;
+    if (!reviewSnapshot || busy) return;
+    const startedIn = session.current;
     setVerifying(true);
     setVerifyError(null);
     try {
       const pollData = await runInterventionSequence(reviewSnapshot.rec, reviewSnapshot.baseline);
+      // The user moved on to another run while this one was polling: the
+      // rerun is kept in history, but it must not take the map back.
+      if (session.current !== startedIn) return;
+      ownedResultIds.current.add(pollData.id);
       setVerified({ baseline: reviewSnapshot.baseline, scenario: pollData });
       // The rerun replaces the shared result; stop any demo still applying beats.
       stopDemo();
@@ -199,36 +238,44 @@ export default function RecommendationPanel() {
       setSavedNodes(new Set(interventionOutcome(reviewSnapshot.baseline, pollData).saved));
       setAppliedOutcome({ rec: reviewSnapshot.rec, baseline: reviewSnapshot.baseline, scenario: pollData });
     } catch (err) {
+      if (session.current !== startedIn) return;
       setVerifyError(err instanceof Error ? err.message : "Unknown error running the verified rerun.");
     } finally {
-      setVerifying(false);
+      if (session.current === startedIn) setVerifying(false);
     }
   };
 
   const handleApply = async (rec: MitigationRecommendation) => {
-    if (!result) return;
-    setApplying((prev) => new Set(prev).add(rec.rank));
+    if (!result || busy) return;
+    const key = `${result.id}:${rec.rank}`;
+    const startedIn = session.current;
+    setApplying((prev) => new Set(prev).add(key));
     setApplyErrors((prev) => {
       const m = new Map(prev);
-      m.delete(rec.rank);
+      m.delete(key);
       return m;
     });
     try {
       const baselineBefore = result;
       const pollData = await runInterventionSequence(rec, baselineBefore);
+      if (session.current !== startedIn) return;
+      ownedResultIds.current.add(pollData.id);
       stopDemo();
       setSimulationResult(pollData);
       setSavedNodes(new Set(interventionOutcome(baselineBefore, pollData).saved));
       setAppliedOutcome({ rec, baseline: baselineBefore, scenario: pollData });
-      setApplied((prev) => new Set(prev).add(rec.rank));
+      setApplied((prev) => new Set(prev).add(key));
     } catch (err) {
-      setApplyErrors((prev) => new Map(prev).set(rec.rank, err instanceof Error ? err.message : "Unknown error."));
+      if (session.current !== startedIn) return;
+      setApplyErrors((prev) => new Map(prev).set(key, err instanceof Error ? err.message : "Unknown error."));
     } finally {
-      setApplying((prev) => {
-        const next = new Set(prev);
-        next.delete(rec.rank);
-        return next;
-      });
+      if (session.current === startedIn) {
+        setApplying((prev) => {
+          const next = new Set(prev);
+          next.delete(key);
+          return next;
+        });
+      }
     }
   };
 
@@ -328,7 +375,7 @@ export default function RecommendationPanel() {
               <div style={{ padding: "9px 10px", background: "var(--rp-surface-3)", display: "flex", flexDirection: "column", gap: 2 }}>
                 <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--rp-mute)" }}>Failures prevented</span>
                 <span style={{ fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: 24, color: "var(--rp-teal-bright)", fontVariantNumeric: "tabular-nums" }}>
-                  −{activeRec.failures_prevented}
+                  {reductionLabel(activeRec.failures_prevented)}
                 </span>
                 <ProvenanceTag kind={verified ? "verified" : "derived"} label={verified ? undefined : "Projected"} />
               </div>
@@ -351,8 +398,8 @@ export default function RecommendationPanel() {
                   Review intervention
                 </button>
                 {alts.length > 0 && (
-                  <button className="rp-btn rp-btn-secondary" onClick={() => setShowAlts((v) => !v)}>
-                    View alternatives ({alts.length})
+                  <button className="rp-btn rp-btn-secondary" onClick={() => setShowAlts((v) => !v)} aria-expanded={showAlts}>
+                    {showAlts ? "Hide" : "View"} alternatives ({alts.length})
                   </button>
                 )}
               </div>
@@ -451,7 +498,7 @@ export default function RecommendationPanel() {
                       The proposed column is a projection. Nothing is claimed as fact until the deterministic engine
                       reruns the cascade on the modified network.
                     </span>
-                    <button className="rp-btn rp-btn-primary" onClick={handleRunVerifiedRerun} disabled={verifying}>
+                    <button className="rp-btn rp-btn-primary" onClick={handleRunVerifiedRerun} disabled={busy}>
                       {verifying ? "Running…" : "Run verified rerun"}
                     </button>
                     <button className="rp-btn rp-btn-secondary" onClick={() => setReviewSnapshot(null)} disabled={verifying}>
@@ -467,7 +514,7 @@ export default function RecommendationPanel() {
                   </Banner>
                 )}
                 {verifyError && (
-                  <Banner tone="error" action={<button className="rp-btn rp-btn-secondary" onClick={handleRunVerifiedRerun}>Retry</button>}>
+                  <Banner tone="error" action={<button className="rp-btn rp-btn-secondary" onClick={handleRunVerifiedRerun} disabled={busy}>Retry</button>}>
                     {verifyError}
                   </Banner>
                 )}
@@ -559,8 +606,9 @@ export default function RecommendationPanel() {
             {showAlts && alts.length > 0 && (
               <div style={{ display: "flex", flexDirection: "column", gap: 1, background: "rgba(148,188,227,.12)", marginTop: 2 }}>
                 {alts.map((a) => {
-                  const isApplied = applied.has(a.rank);
-                  const isApplying = applying.has(a.rank);
+                  const key = `${result.id}:${a.rank}`;
+                  const isApplied = applied.has(key);
+                  const isApplying = applying.has(key);
                   const label = interventionLabel(a, nodeLookup);
                   return (
                     <div key={a.rank} style={{ display: "flex", flexDirection: "column", gap: 6, padding: "8px 10px", background: "var(--rp-surface-3)" }}>
@@ -571,7 +619,7 @@ export default function RecommendationPanel() {
                           <span style={{ fontSize: 10.5, color: "var(--rp-mute)" }}>{label.subject}</span>
                         </span>
                         <span style={{ textAlign: "right", fontSize: 10.5, color: "var(--rp-mute)", fontVariantNumeric: "tabular-nums", lineHeight: 1.4 }}>
-                          −{a.failures_prevented} failures
+                          {reductionLabel(a.failures_prevented)} failures
                           <br />
                           {a.raw_population_saved.toLocaleString()} pop
                         </span>
@@ -593,13 +641,14 @@ export default function RecommendationPanel() {
                           className="rp-btn rp-btn-secondary"
                           style={{ fontSize: 11 }}
                           onClick={() => handleApply(a)}
-                          disabled={isApplied || isApplying}
+                          disabled={isApplied || busy}
+                          aria-label={`Apply alternative ${a.rank}: ${label.title}, ${label.subject}`}
                         >
                           {isApplied ? "✓ Applied" : isApplying ? "…" : "Apply"}
                         </button>
                       </div>
-                      {applyErrors.get(a.rank) && (
-                        <div style={{ fontSize: 11, color: "var(--rp-wave-0)" }}>⚠ {applyErrors.get(a.rank)}</div>
+                      {applyErrors.get(key) && (
+                        <div role="alert" style={{ fontSize: 11, color: "var(--rp-wave-0)" }}>⚠ {applyErrors.get(key)}</div>
                       )}
                     </div>
                   );

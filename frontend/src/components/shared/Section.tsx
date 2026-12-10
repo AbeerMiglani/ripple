@@ -4,7 +4,7 @@
  * Cascade Waves, Recommendation, and Explain This Result, mirroring the
  * mockup's four collapsible sidebar sections.
  */
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 
 export default function Section({
   title,
@@ -19,12 +19,19 @@ export default function Section({
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  const bodyId = useId();
   return (
     <div style={{ borderBottom: "1px solid var(--rp-divider)" }}>
-      <button className="rp-section-header" onClick={() => setOpen((o) => !o)}>
+      <button
+        className="rp-section-header"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-controls={open ? bodyId : undefined}
+      >
         <span>{title}</span>
         {state && <span className="rp-section-state">{state}</span>}
         <svg
+          aria-hidden="true"
           width="12"
           height="12"
           viewBox="0 0 24 24"
@@ -36,7 +43,11 @@ export default function Section({
           <path d="M6 9l6 6 6-6" />
         </svg>
       </button>
-      {open && <div style={{ padding: "0 14px 14px" }}>{children}</div>}
+      {open && (
+        <div id={bodyId} style={{ padding: "0 14px 14px" }}>
+          {children}
+        </div>
+      )}
     </div>
   );
 }

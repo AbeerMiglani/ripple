@@ -25,7 +25,10 @@ export default function Banner({
 }) {
   const s = TONE_STYLE[tone];
   return (
+    // Errors interrupt (alert); everything else is announced politely when it
+    // appears, so a screen reader hears "verified" or "did not stabilize" too.
     <div
+      role={tone === "error" ? "alert" : "status"}
       style={{
         display: "flex",
         alignItems: "center",
@@ -35,7 +38,7 @@ export default function Banner({
         border: `1px solid ${s.border}`,
       }}
     >
-      <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke={s.icon} strokeWidth={1.8} style={{ flexShrink: 0 }}>
+      <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke={s.icon} strokeWidth={1.8} style={{ flexShrink: 0 }}>
         {tone === "warning" && <path d="M12 3v18M3 12h18" />}
         {tone === "success" && <path d="M20 6L9 17l-5-5" />}
         {tone === "error" && (

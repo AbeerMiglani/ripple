@@ -68,8 +68,15 @@ export default function ExplainPanel() {
   // If the current result *is* the scenario re-run of the last applied
   // scenario, pull the baseline/scenario pair so the explanation can speak
   // to the verified rerun in measured terms rather than "not yet run".
+  // The run names its own scenario, so it is only the rerun of the last
+  // applied one when that id matches. Without this check every ordinary run
+  // that was not the baseline fired a compare request that could never match.
   const isLikelyVerifiedRun =
-    !!result && !!lastAppliedScenarioId && !!baselineSimulationId && result.id !== baselineSimulationId;
+    !!result &&
+    !!lastAppliedScenarioId &&
+    !!baselineSimulationId &&
+    result.id !== baselineSimulationId &&
+    (result.scenario_id === undefined || result.scenario_id === lastAppliedScenarioId);
   const { data: comparison } = useCompareScenarios(
     isLikelyVerifiedRun ? baselineSimulationId : null,
     isLikelyVerifiedRun ? lastAppliedScenarioId : null

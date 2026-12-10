@@ -43,6 +43,7 @@ function DemoButton({
   return (
     <button
       onClick={onRun}
+      aria-pressed={isActive}
       className="rp-blueprint"
       style={{
         flex: "1 1 240px",
@@ -175,6 +176,7 @@ export default function DemoBar() {
         </span>
 
         <span
+          aria-live="polite"
           style={{
             fontSize: 12.5,
             color: phase === "error" ? "var(--rp-error-soft)" : "var(--rp-text-dim)",
@@ -232,6 +234,7 @@ export default function DemoBar() {
                 key={i}
                 onClick={() => goToBeat(i)}
                 disabled={locked}
+                aria-current={isCurrent ? "step" : undefined}
                 title={locked ? "Run the restoration first" : beat.caption}
                 style={{
                   padding: "2px 9px",

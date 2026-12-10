@@ -29,9 +29,41 @@ export interface StoredScenario {
   created_at?: string;
 }
 
+/**
+ * Parse a persisted history list, keeping only well-formed entries.
+ *
+ * localStorage is outside the app's control: an older build, another tab or
+ * a browser extension can leave anything under these keys. A value that
+ * parsed but was not an array (`{}`, `null`) used to reach
+ * `initialSims.find(...)` at module load and crash the whole app before the
+ * first render.
+ */
+export function parseStoredEntries<T extends { id: string; network_id: string; initial_failures: string[] }>(
+  raw: string | null
+): T[] {
+  if (!raw) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(parsed)) return [];
+  return parsed.filter((entry): entry is T => {
+    if (!entry || typeof entry !== "object") return false;
+    const e = entry as Record<string, unknown>;
+    return (
+      typeof e.id === "string" &&
+      typeof e.network_id === "string" &&
+      Array.isArray(e.initial_failures) &&
+      e.initial_failures.every((id) => typeof id === "string")
+    );
+  });
+}
+
 const getInitialSimulations = (): StoredSim[] => {
   try {
-    return JSON.parse(localStorage.getItem("ripple_simulations") || "[]");
+    return parseStoredEntries<StoredSim>(localStorage.getItem("ripple_simulations"));
   } catch {
     return [];
   }
@@ -39,11 +71,27 @@ const getInitialSimulations = (): StoredSim[] => {
 
 const getInitialScenarios = (): StoredScenario[] => {
   try {
-    return JSON.parse(localStorage.getItem("ripple_scenarios") || "[]");
+    return parseStoredEntries<StoredScenario>(localStorage.getItem("ripple_scenarios"));
   } catch {
     return [];
   }
 };
+
+/**
+ * The delayed autoplay that follows a new result. Tracked so that anything
+ * which takes over playback before it fires (pause, reset, a rewind, a scrub,
+ * a demo that paces the cascade itself, or simply the next result) cancels
+ * it. Untracked, it fired 300 ms later regardless and restarted the
+ * animation the user or the demo had just stopped.
+ */
+let autoplayTimer: ReturnType<typeof setTimeout> | null = null;
+
+function cancelAutoplay() {
+  if (autoplayTimer !== null) {
+    clearTimeout(autoplayTimer);
+    autoplayTimer = null;
+  }
+}
 
 interface SimulationState {
   /** The full simulation result object from the API */
@@ -166,6 +214,7 @@ export const useSimulationStore = create<SimulationState>((set, get) => ({
   setSimulationResult: (result, options) => {
     const autoplay = options?.autoplay ?? true;
     const state = get();
+    cancelAutoplay();
     if (state.animationTimer) clearInterval(state.animationTimer);
 
     let updatedSims = state.simulations;
@@ -216,7 +265,11 @@ export const useSimulationStore = create<SimulationState>((set, get) => ({
     // A demo run passes `autoplay: false` and paces the cascade itself, beat by
     // beat, so the built-in animation must not also start and race it.
     if (autoplay && result.status === "completed" && result.waves.length > 0) {
-      setTimeout(() => get().play(), 300);
+      autoplayTimer = setTimeout(() => {
+        autoplayTimer = null;
+        // Only the result this autoplay was scheduled for.
+        if (get().result === result) get().play();
+      }, 300);
     }
   },
 
@@ -280,6 +333,7 @@ export const useSimulationStore = create<SimulationState>((set, get) => ({
   },
 
   play: () => {
+    cancelAutoplay();
     const { animationTimer, result, currentWave } = get();
     if (!result || result.status !== "completed" || result.waves.length === 0) return;
 
@@ -300,12 +354,14 @@ export const useSimulationStore = create<SimulationState>((set, get) => ({
   },
 
   pause: () => {
+    cancelAutoplay();
     const { animationTimer } = get();
     if (animationTimer) clearInterval(animationTimer);
     set({ isPlaying: false, animationTimer: null });
   },
 
   reset: () => {
+    cancelAutoplay();
     const { animationTimer } = get();
     if (animationTimer) clearInterval(animationTimer);
     set({
@@ -323,6 +379,7 @@ export const useSimulationStore = create<SimulationState>((set, get) => ({
   },
 
   setWave: (index) => {
+    cancelAutoplay();
     const { result } = get();
     if (!result || result.status !== "completed") return;
 
@@ -348,6 +405,7 @@ export const useSimulationStore = create<SimulationState>((set, get) => ({
   },
 
   rewindToStart: () => {
+    cancelAutoplay();
     const { animationTimer } = get();
     if (animationTimer) clearInterval(animationTimer);
     set({
@@ -361,6 +419,7 @@ export const useSimulationStore = create<SimulationState>((set, get) => ({
   },
 
   applyRecovery: (restored, stageIndex) => {
+    cancelAutoplay();
     const { result, animationTimer } = get();
     if (!result || result.status !== "completed") return;
     if (animationTimer) clearInterval(animationTimer);

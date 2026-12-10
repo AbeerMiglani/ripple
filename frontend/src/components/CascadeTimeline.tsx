@@ -77,17 +77,24 @@ export default function CascadeTimeline() {
         userSelect: "none",
       }}
     >
-      <button className="rp-btn rp-btn-secondary" onClick={() => rewindToStart()} title="Rewind to start">
-        ⏮
+      {/* The glyphs are symbols, not words: each button carries its own
+          accessible name, and the glyph itself is hidden from screen readers. */}
+      <button className="rp-btn rp-btn-secondary" onClick={() => rewindToStart()} title="Rewind to start" aria-label="Rewind to start">
+        <span aria-hidden="true">⏮</span>
       </button>
-      <button className="rp-btn rp-btn-secondary" onClick={handleStepBack} title="Step back">
-        ◀
+      <button className="rp-btn rp-btn-secondary" onClick={handleStepBack} title="Step back" aria-label="Step back one wave">
+        <span aria-hidden="true">◀</span>
       </button>
-      <button className="rp-btn rp-btn-primary" onClick={handlePlayPause} title={isPlaying ? "Pause" : "Play"}>
-        {isPlaying ? "⏸" : "▶"}
+      <button
+        className="rp-btn rp-btn-primary"
+        onClick={handlePlayPause}
+        title={isPlaying ? "Pause" : "Play"}
+        aria-label={isPlaying ? "Pause cascade animation" : "Play cascade animation"}
+      >
+        <span aria-hidden="true">{isPlaying ? "⏸" : "▶"}</span>
       </button>
-      <button className="rp-btn rp-btn-secondary" onClick={handleStepForward} title="Step forward">
-        ▶|
+      <button className="rp-btn rp-btn-secondary" onClick={handleStepForward} title="Step forward" aria-label="Step forward one wave">
+        <span aria-hidden="true">▶|</span>
       </button>
 
       {isRecovering ? (
@@ -120,11 +127,14 @@ export default function CascadeTimeline() {
           max={waveCount > 0 ? waveCount - 1 : 0}
           value={scrubberValue}
           onChange={(e) => setWave(Number(e.target.value))}
+          aria-label="Cascade wave"
+          aria-valuetext={waveLabel}
           style={{ flex: 1, accentColor: "var(--rp-accent)", cursor: "pointer" }}
         />
       )}
 
       <span
+        aria-live="polite"
         style={{
           fontSize: 11.5,
           color: isRecovering ? "var(--rp-ok)" : "var(--rp-mute)",

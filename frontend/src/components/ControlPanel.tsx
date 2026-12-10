@@ -193,6 +193,7 @@ const ControlPanel: React.FC = () => {
         <h4 style={{ fontSize: 13.5, letterSpacing: "0.13em", textTransform: "uppercase", color: "var(--rp-text)" }}>Simulation controls</h4>
         {UI_FLAGS.whatIfRedundancyMode && (
           <select
+            aria-label="Simulation mode"
             className="rp-btn rp-btn-secondary"
             style={{ fontSize: 11.5, padding: "4px 8px" }}
             value={mode}
@@ -255,8 +256,9 @@ const ControlPanel: React.FC = () => {
                       disabled={!!isRunning}
                       style={{ background: "transparent", border: "none", color: "var(--rp-mute)", cursor: "pointer", fontSize: 13, lineHeight: 1, padding: 0, marginLeft: 2 }}
                       title="Deselect node"
+                      aria-label={`Remove ${name} from initial failures`}
                     >
-                      ×
+                      <span aria-hidden="true">×</span>
                     </button>
                   </span>
                 );
