@@ -206,9 +206,9 @@ RIPPLE_BASE_URL=https://ripple.abeermiglani.com/api python e2e_test.py
 ┌─────────────────────────────────────────────────────────┐
 │                     React Frontend                       │
 │  MapLibre GL + deck.gl  │  Cytoscape.js  │  Controls    │
-└────────────┬────────────┴───────┬────────┴──────────────┘
-             │ REST               │ WebSocket
-             ▼                    ▼
+└────────────┬────────────────────────────────────────────┘
+             │ REST (runs are polled until they settle)
+             ▼
 ┌─────────────────────────────────────────────────────────┐
 │                  FastAPI Backend                         │
 │  CRUD API  │  Simulation Trigger  │  WS Wave Stream     │
@@ -231,6 +231,13 @@ RIPPLE_BASE_URL=https://ripple.abeermiglani.com/api python e2e_test.py
 ```
 
 > **Important:** Simulations never mutate Neo4j. The worker reads the graph into an in-memory NetworkX model, runs the cascade, and writes results to PostgreSQL only.
+
+The bundled frontend polls `GET /api/simulations/{id}` until a run settles. The
+WebSocket stream (`/api/ws/simulations/{id}`) publishes each wave and the final
+status for other clients; it is rate limited like every HTTP route and closes
+normally (code 1000) after the final status. With `SIMULATION_EXECUTION=inline`
+(the Vercel deployment) there is no Celery worker: the API process runs the
+cascade itself.
 
 ---
 
@@ -311,6 +318,43 @@ Every candidate returned by `GET /api/simulations/{id}/recommendations` carries 
 - **Unresolved Overlap Flag:** The system computes `is_population_capped` and `has_unresolved_overlap`. Both are returned by `GET /api/simulations/{id}` and rendered in the UI, so a capped or overlap-affected estimate is always flagged rather than presented as a precise count.
 - **Cascade Stability:** `cascade_stabilized` is false when a cascade was still spreading at the configured wave guardrail (`MAX_CASCADE_WAVES`, default 50). Such a run returns a valid bounded result and is labelled as truncated in the UI rather than being discarded.
 - **Data Provenance:** Every node carries a `data_quality` label (`observed` / `estimated` / `derived` / `simulated`). The shipped seed dataset is entirely synthetic and is labelled `estimated` throughout — see `data/seed/README.md` for the vocabulary.
+
+---
+
+## Development and testing
+
+All commands run from the repository root unless stated.
+
+| Area | Command | Needs |
+|------|---------|-------|
+| Backend unit tests | `cd backend && pip install -e ".[dev]" && pytest` | Python 3.12. Every datastore is mocked. |
+| Backend lint and types | `cd backend && flake8 app tests && ruff check . && mypy app` | `pip install flake8` |
+| Rust extension | `cd backend/native/ripple_graph_rs && cargo test --release` | Rust toolchain |
+| Rust/Python parity | build with `maturin build --release`, `pip install` the wheel, then `pytest tests/test_global_efficiency_parity.py` | maturin (skipped without the wheel) |
+| Frontend | `cd frontend && npm ci && npm test && npm run build` | Node 20 |
+| Schema drift | `cd backend && alembic upgrade head && alembic check` | a migrated PostGIS database |
+| Database-backed tests | `cd backend && RIPPLE_TEST_DATABASE_URL=postgresql+psycopg2://… pytest tests/test_network_delete_cascade.py tests/test_migrations.py` | a **disposable** migrated database |
+| End-to-end | `RIPPLE_BASE_URL=http://localhost:8000/api python e2e_test.py` | a running, seeded stack |
+
+The CI workflow (`.github/workflows/ci.yml`) runs all of these. Its
+`integration` job starts PostGIS and Redis service containers, migrates,
+checks for drift, seeds, forces a re-seed over a saved scenario, and runs the
+end-to-end test against a live API in inline execution mode.
+
+`alembic check` ignores tables that PostGIS owns (`spatial_ref_sys` and the
+tiger/topology schemas); see `include_object` in `backend/alembic/env.py`.
+
+### Security notes
+
+- API keys map to `viewer`, `operator` and `admin` roles. In production,
+  key authentication, explicit CORS origins and non-default credentials are
+  enforced at startup (`backend/app/config.py`).
+- Every HTTP route and the WebSocket handshake share a per-client, per-route
+  fixed-window rate limit (`RATE_LIMIT_PER_MINUTE`, default 60), stored in
+  Redis. In production the limiter fails closed when Redis is unreachable.
+- Every response carries `X-Content-Type-Options: nosniff`,
+  `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`
+  and `Referrer-Policy: strict-origin-when-cross-origin`.
 
 ---
 
