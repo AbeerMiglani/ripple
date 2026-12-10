@@ -126,7 +126,11 @@ def _run_gds(network_id: str, metric: Literal["betweenness", "pagerank"]) -> lis
         finally:
             if graph_created:
                 try:
-                    session.run("CALL gds.graph.drop($graph_name)", graph_name=graph_name).consume()
+                    # YIELD only the name: without YIELD, Neo4j returns every
+                    # field, and GDS logs a deprecation warning for `schema`.
+                    session.run(
+                        "CALL gds.graph.drop($graph_name) YIELD graphName", graph_name=graph_name
+                    ).consume()
                 except Exception:
                     logger.exception("failed to drop GDS projection %s", graph_name)
 

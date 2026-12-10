@@ -133,8 +133,10 @@ export default function CascadeTimeline() {
         />
       )}
 
+      {/* Announced when the user steps or scrubs, not on every wave of
+          autoplay, which would talk over everything else. */}
       <span
-        aria-live="polite"
+        aria-live={isPlaying ? "off" : "polite"}
         style={{
           fontSize: 11.5,
           color: isRecovering ? "var(--rp-ok)" : "var(--rp-mute)",

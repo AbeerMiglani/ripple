@@ -316,7 +316,7 @@ const App: React.FC = () => {
             story. It is one click and a drag away for anyone who wants it. */}
         <div className="rp-topology-slot">
         <CollapsiblePane title="Topology" defaultOpen={false} defaultWidth={380}>
-          <PaneErrorBoundary what="topology graph">
+          <PaneErrorBoundary what="topology graph" resetKey={networkId}>
             <Suspense
               fallback={
                 <div role="status" style={{ padding: 16, fontSize: 12, color: "var(--rp-mute)" }}>

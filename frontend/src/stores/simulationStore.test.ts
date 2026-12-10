@@ -130,3 +130,31 @@ describe("parseStoredEntries (regression)", () => {
     expect(parseStoredEntries(raw)).toEqual([good]);
   });
 });
+
+describe("registerScenario and the last applied scenario (regression)", () => {
+  const scenario = (id: string) => ({
+    id,
+    name: id,
+    network_id: "net-1",
+    initial_failures: ["a"],
+    created_at: "2026-01-01T00:00:00Z",
+  });
+
+  beforeEach(() => {
+    useSimulationStore.setState({ scenarios: [], lastAppliedScenarioId: null });
+  });
+
+  it("makes the scenario the last applied one by default", () => {
+    useSimulationStore.getState().registerScenario(scenario("s-new"));
+    expect(useSimulationStore.getState().lastAppliedScenarioId).toBe("s-new");
+  });
+
+  it("records a stale scenario without taking the pointer from newer work", () => {
+    // A verified rerun the user moved away from finished after a newer one.
+    useSimulationStore.getState().registerScenario(scenario("s-current"));
+    useSimulationStore.getState().registerScenario(scenario("s-stale"), { makeLastApplied: false });
+    const state = useSimulationStore.getState();
+    expect(state.lastAppliedScenarioId).toBe("s-current");
+    expect(state.scenarios.map((s) => s.id)).toEqual(["s-stale", "s-current"]);
+  });
+});

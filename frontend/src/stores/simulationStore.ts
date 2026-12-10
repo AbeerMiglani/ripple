@@ -146,7 +146,12 @@ interface SimulationState {
   // Actions
   setSimulationResult: (result: SimulationResult, options?: { autoplay?: boolean }) => void;
   addSimulation: (sim: StoredSim, isBaseline?: boolean) => void;
-  registerScenario: (scenario: StoredScenario) => void;
+  /**
+   * Record a scenario in history. By default it also becomes the last applied
+   * scenario; pass `makeLastApplied: false` for one the user has moved away
+   * from, since that pointer pairs with the stored baseline.
+   */
+  registerScenario: (scenario: StoredScenario, options?: { makeLastApplied?: boolean }) => void;
   setBaselineSimulationId: (id: string | null) => void;
   setLastAppliedScenarioId: (id: string | null) => void;
   setRunning: (running: boolean) => void;
@@ -288,17 +293,18 @@ export const useSimulationStore = create<SimulationState>((set, get) => ({
     }));
   },
 
-  registerScenario: (scenario) => {
+  registerScenario: (scenario, options) => {
+    const makeLastApplied = options?.makeLastApplied ?? true;
     const current = get().scenarios;
     const updated = [scenario, ...current.filter((s) => s.id !== scenario.id)].slice(0, 50);
     try {
       localStorage.setItem("ripple_scenarios", JSON.stringify(updated));
       window.dispatchEvent(new Event("ripple_scenarios_updated"));
     } catch {}
-    set({
+    set((state) => ({
       scenarios: updated,
-      lastAppliedScenarioId: scenario.id,
-    });
+      lastAppliedScenarioId: makeLastApplied ? scenario.id : state.lastAppliedScenarioId,
+    }));
   },
 
   setBaselineSimulationId: (id) => set({ baselineSimulationId: id }),

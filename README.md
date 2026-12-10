@@ -336,9 +336,14 @@ All commands run from the repository root unless stated.
 | Database-backed tests | `cd backend && RIPPLE_TEST_DATABASE_URL=postgresql+psycopg2://… pytest tests/test_network_delete_cascade.py tests/test_migrations.py` | a **disposable** migrated database |
 | End-to-end | `RIPPLE_BASE_URL=http://localhost:8000/api python e2e_test.py` | a running, seeded stack |
 
-Run the unit suite without the local-stack overrides (`DATABASE_URL`,
-`REDIS_URL`, `SIMULATION_EXECUTION`, `NEO4J_ENABLED`) in the shell: a few
-tests assert the default settings and fail when those variables are set.
+The unit suite ignores the app's own configuration in the shell: before the
+settings are built, `tests/conftest.py` removes every variable that
+`Settings` reads (`DATABASE_URL`, `SIMULATION_EXECUTION`, `NEO4J_ENABLED`, and
+so on), and it never reads `.env`. So the suite gives the same result in a
+shell that runs the local stack. The database-backed tests read
+`RIPPLE_TEST_DATABASE_URL`, which is not a setting, so they are not affected.
+`tests/test_demo_runner.py` also runs `shellcheck` on `./demo` when
+`shellcheck` is installed.
 
 The CI workflow (`.github/workflows/ci.yml`) runs all of these. Its
 `integration` job starts PostGIS and Redis service containers, migrates,
@@ -357,13 +362,36 @@ tiger/topology schemas); see `include_object` in `backend/alembic/env.py`.
   fixed-window rate limit (`RATE_LIMIT_PER_MINUTE`, default 60), stored in
   Redis. `/health`, `/health/live` and the static frontend are not limited.
   In production the limiter fails closed when Redis is unreachable.
-- The WebSocket accepts its key as `?api_key=` because browsers cannot set
-  handshake headers. The server redacts that value from request-line logs;
-  proxies in front of the API may still log it, so prefer the
-  `Authorization` or `X-API-Key` header where the client can set one.
+- The WebSocket takes its key, in this order, from the `Authorization` or
+  `X-API-Key` header, from a subprotocol, or from `?api_key=`. Browsers cannot
+  set handshake headers, so a browser offers the key as a subprotocol, beside
+  `ripple` (the server selects `ripple`, so the key is not echoed back):
+
+  ```js
+  const encoded = btoa(apiKey).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  new WebSocket(url, ["ripple", `ripple.api-key.${encoded}`]);
+  ```
+
+  `?api_key=` still works for existing clients. The server redacts it from
+  its own logs, but proxies in front of the API may log URLs, so do not use
+  it in new code.
+- A refused WebSocket handshake gets a real HTTP status with a JSON `detail`:
+  400 bad simulation id, 401 bad or missing key, 404 unknown simulation, 429
+  over the rate limit (with `Retry-After`), 503 limiter unavailable. On an
+  ASGI server without the WebSocket denial-response extension, the socket
+  closes with code 1008 or 1013 instead.
 - Every response carries `X-Content-Type-Options: nosniff`,
-  `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`
-  and `Referrer-Policy: strict-origin-when-cross-origin`.
+  `Referrer-Policy: strict-origin-when-cross-origin` and a
+  `Content-Security-Policy` (`CONTENT_SECURITY_POLICY` in
+  `backend/app/main.py`; `backend/vercel.json` sends the same one, and a test
+  keeps them equal). Scripts and workers load only from the site itself; the
+  one outside source is Google Fonts. If you add a script, font, tile or API
+  host, add it to both places.
+- Only this site, `abeermiglani.com` and its subdomains may show Ripple in an
+  iframe (CSP `frame-ancestors`; change `FRAME_ANCESTORS` in `main.py` and
+  `vercel.json`). `X-Frame-Options` is not sent: it cannot list sites.
+  `/docs` and `/redoc` (off in production) get only the iframe rule, because
+  Swagger UI loads its scripts from a CDN.
 
 ---
 

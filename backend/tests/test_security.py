@@ -201,14 +201,72 @@ async def test_public_deployment_still_honours_real_keys(security, monkeypatch):
 
 
 def test_websocket_accepts_the_key_as_a_query_parameter(security):
-    ws = SimpleNamespace(headers={}, query_params={"api_key": VIEWER_KEY})
+    ws = SimpleNamespace(headers={}, query_params={"api_key": VIEWER_KEY}, scope={"subprotocols": []})
     assert security.websocket_principal(ws).role == "viewer"
 
 
 def test_websocket_without_a_key_is_rejected(security):
-    ws = SimpleNamespace(headers={}, query_params={})
+    ws = SimpleNamespace(headers={}, query_params={}, scope={"subprotocols": []})
     with pytest.raises(HTTPException):
         security.websocket_principal(ws)
+
+
+def _key_protocol(key: str) -> str:
+    import base64
+
+    return "ripple.api-key." + base64.urlsafe_b64encode(key.encode()).decode().rstrip("=")
+
+
+def _ws(headers=None, query=None, subprotocols=None):
+    return SimpleNamespace(
+        headers={k.lower(): v for k, v in (headers or {}).items()},
+        query_params=query or {},
+        scope={"subprotocols": list(subprotocols or [])},
+    )
+
+
+def test_websocket_accepts_the_key_as_a_subprotocol(security):
+    """Browsers cannot set handshake headers but can offer subprotocols, so a
+    key there keeps it out of URLs that proxies log."""
+    ws = _ws(subprotocols=["ripple", _key_protocol(VIEWER_KEY)])
+    assert security.websocket_principal(ws).role == "viewer"
+
+
+def test_subprotocol_key_may_hold_characters_a_token_cannot(security, monkeypatch):
+    odd_key = "k/ey+with=signs~0123"
+    monkeypatch.setattr(security, "settings", _settings(api_keys={odd_key: "operator"}))
+    ws = _ws(subprotocols=["ripple", _key_protocol(odd_key)])
+    assert security.websocket_principal(ws).role == "operator"
+
+
+@pytest.mark.parametrize("protocol", ["ripple.api-key.%%%", "ripple.api-key.A", "ripple.api-key.__8"])
+def test_undecodable_subprotocol_key_is_rejected(security, protocol):
+    with pytest.raises(HTTPException) as exc:
+        security.websocket_principal(_ws(subprotocols=["ripple", protocol]))
+    assert exc.value.status_code == 401
+
+
+def test_wrong_subprotocol_key_is_rejected_even_on_a_public_deployment(security, monkeypatch):
+    monkeypatch.setattr(security, "settings", _settings(public_access_role="viewer"))
+    with pytest.raises(HTTPException):
+        security.websocket_principal(_ws(subprotocols=["ripple", _key_protocol("not-a-key-123")]))
+
+
+def test_websocket_key_sources_in_order(security):
+    """A header wins over the subprotocol, and the subprotocol over the URL."""
+    both = _ws(headers={"X-API-Key": VIEWER_KEY}, subprotocols=["ripple", _key_protocol(ADMIN_KEY)])
+    assert security.websocket_principal(both).role == "viewer"
+    proto_and_query = _ws(query={"api_key": VIEWER_KEY}, subprotocols=["ripple", _key_protocol(OPERATOR_KEY)])
+    assert security.websocket_principal(proto_and_query).role == "operator"
+
+
+@pytest.mark.parametrize(
+    "offered, selected",
+    [(["ripple", "ripple.api-key.eA"], "ripple"), (["ripple"], "ripple"), ([], None), (["other"], None)],
+)
+def test_websocket_selects_the_ripple_subprotocol_only(security, offered, selected):
+    """Never the key protocol: the selected one is echoed in the response."""
+    assert security.websocket_subprotocol(_ws(subprotocols=offered)) == selected
 
 
 # ---------------------------------------------------------------------------

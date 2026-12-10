@@ -328,6 +328,12 @@ export default function MapView({ nodes, edges }: MapViewProps) {
 
     ensurePmtilesProtocolRegistered();
 
+    // On a touch screen the map fills most of the viewport, and a map that
+    // takes every one-finger drag leaves no part of the page to scroll from.
+    // Cooperative gestures: one finger scrolls the page, two fingers move the
+    // map. Mouse and trackpad users keep plain drag and wheel zoom.
+    const touchFirst = window.matchMedia("(pointer: coarse)").matches;
+
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: basemapStyle(window.location.origin),
@@ -339,14 +345,24 @@ export default function MapView({ nodes, edges }: MapViewProps) {
       // maplibre-gl 6 moved this under canvasContextAttributes; it was a
       // top-level MapOptions field before.
       canvasContextAttributes: { antialias: true },
+      cooperativeGestures: touchFirst,
     });
 
     map.addControl(new maplibregl.NavigationControl(), "top-right");
 
     const deck = new Deck({
-      parent: containerRef.current,
+      // Inside MapLibre's canvas container, not beside it: MapLibre listens
+      // for wheel, drag and touch on that container, and an overlay sibling
+      // on top of it swallowed them all, so the map could only be moved with
+      // the +/- buttons. Nested, events reach deck (hover, asset clicks)
+      // first and then bubble on to MapLibre. The container is sized in
+      // tokens.css (.maplibregl-canvas-container).
+      parent: map.getCanvasContainer() as HTMLDivElement,
       viewState: INITIAL_VIEW,
       controller: false, // MapLibre handles interaction
+      // The overlay covers the map; with its default touch-action "none" a
+      // phone could not scroll the page from it even with cooperative gestures.
+      touchAction: touchFirst ? "pan-x pan-y" : "none",
       layers: [],
       style: { position: "absolute", top: "0", left: "0", zIndex: 1, pointerEvents: "auto" } as any,
       getCursor: ({ isHovering }) => (isHovering ? "pointer" : "grab"),

@@ -6,13 +6,16 @@
  * dropped), React.lazy throws. Without a boundary that error unmounted the
  * whole app: map, panels and all. A page reload is offered rather than an
  * in-place retry, because browsers cache a failed module import and would
- * fail the same way again.
+ * fail the same way again. A render error, though, may belong to one
+ * network's data, so the pane tries again when `resetKey` changes.
  */
 import React from "react";
 
 interface Props {
   /** What failed, in plain words, e.g. "topology graph". */
   what: string;
+  /** When this changes (e.g. the selected network), the pane renders again. */
+  resetKey?: unknown;
   children: React.ReactNode;
 }
 
@@ -25,6 +28,12 @@ export default class PaneErrorBoundary extends React.Component<Props, State> {
 
   static getDerivedStateFromError(error: Error): State {
     return { error };
+  }
+
+  componentDidUpdate(prevProps: Props) {
+    if (this.state.error && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ error: null });
+    }
   }
 
   componentDidCatch(error: Error) {

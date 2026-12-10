@@ -25,10 +25,12 @@ export default function Banner({
 }) {
   const s = TONE_STYLE[tone];
   return (
-    // Errors interrupt (alert); everything else is announced politely when it
-    // appears, so a screen reader hears "verified" or "did not stabilize" too.
+    // Errors interrupt (alert). Success and warning banners appear in answer
+    // to an event (a verified rerun, a cascade that did not stabilize), so
+    // they are announced politely. Info is standing explanatory text: not a
+    // live region, or every info strip would be read out as it renders.
     <div
-      role={tone === "error" ? "alert" : "status"}
+      role={tone === "error" ? "alert" : tone === "info" ? undefined : "status"}
       style={{
         display: "flex",
         alignItems: "center",
