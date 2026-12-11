@@ -334,6 +334,7 @@ All commands run from the repository root unless stated.
 | Frontend | `cd frontend && npm ci && npm test && npm run build` | Node 20 |
 | Schema drift | `cd backend && alembic upgrade head && alembic check` | a migrated PostGIS database |
 | Database-backed tests | `cd backend && RIPPLE_TEST_DATABASE_URL=postgresql+psycopg2://… pytest tests/test_network_delete_cascade.py tests/test_migrations.py` | a **disposable** migrated database |
+| Redis-backed tests | `cd backend && RIPPLE_TEST_REDIS_URL=redis://localhost:6379/15 pytest tests/test_redis_client.py` | a Redis database the app does not use (the test deletes only the keys it makes) |
 | End-to-end | `RIPPLE_BASE_URL=http://localhost:8000/api python e2e_test.py` | a running, seeded stack |
 
 The unit suite ignores the app's own configuration in the shell: before the

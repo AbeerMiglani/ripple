@@ -19,15 +19,11 @@ dependencies = [
     "psycopg2-binary>=2.9,<3",
     # Database — Neo4j
     "neo4j>=5.20,<6",
-    # Cache / broker
-    "redis>=5.0,<6",
-    # Task queue
-    "celery[redis]>=5.4,<6",
-    # kombu 5.7 refuses redis-py below 6.1 when the worker starts
-    # (VersionMismatch), but redis is pinned below 6 above, so pip installed
-    # kombu 5.7 with redis-py 5.3 and the Celery worker could not start.
-    # Remove this pin when redis-py moves to 6.1 or later.
-    "kombu>=5.3.4,<5.7",
+    # Cache / broker. redis-py 8 changed client defaults (RESP3, a 5 s socket
+    # timeout, a 100-connection pool cap); app/db/redis.py sets what it needs.
+    "redis>=8.2,<9",
+    # Task queue. Celery 5.7 brings kombu 5.7, which needs redis-py 6.4 or later.
+    "celery[redis]>=5.7,<6",
     # Simulation engine
     "networkx>=3.3,<4",
     "numpy>=1.26,<3",
