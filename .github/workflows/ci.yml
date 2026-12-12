@@ -121,6 +121,8 @@ jobs:
     env:
       DATABASE_URL: postgresql+psycopg2://ripple:ripple_ci@localhost:5432/ripple
       RIPPLE_TEST_DATABASE_URL: postgresql+psycopg2://ripple:ripple_ci@localhost:5432/ripple
+      # A database the app does not use, for tests/test_redis_client.py.
+      RIPPLE_TEST_REDIS_URL: redis://localhost:6379/15
       REDIS_URL: redis://localhost:6379/0
       CELERY_BROKER_URL: redis://localhost:6379/0
       CELERY_RESULT_BACKEND: redis://localhost:6379/1
@@ -156,10 +158,10 @@ jobs:
               db.commit()
           PY
           python -m app.services.ingestion --force
-      - name: Database-backed tests
+      - name: Database- and Redis-backed tests
         run: |
           cd backend
-          pytest tests/test_network_delete_cascade.py tests/test_migrations.py
+          pytest tests/test_network_delete_cascade.py tests/test_migrations.py tests/test_redis_client.py
       - name: End-to-end test against a live API
         run: |
           cd backend
