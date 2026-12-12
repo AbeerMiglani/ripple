@@ -1,14 +1,15 @@
 """The installed Celery stack must be able to start a worker (regression).
 
-pyproject.toml pins redis-py below 6, and pip then installed kombu 5.7, which
-refuses redis-py below 6.1 at the moment a worker connects to Redis:
+pyproject.toml once pinned redis-py below 6, and pip then installed kombu 5.7,
+which refuses redis-py below 6.1 at the moment a worker connects to Redis:
 
     Unrecoverable error: VersionMismatch('Redis transport requires redis-py
     versions 6.1.0 or later. You have 5.3.1')
 
 CI and Vercel run simulations inline, so only the Docker stack's worker found
-it. This test runs kombu's own check against the installed redis-py, with no
-Redis server.
+it. kombu and redis-py now move together (celery[redis]>=5.7, redis>=8.2), and
+this test runs kombu's own check against the installed redis-py, with no Redis
+server, so a future pin that splits them fails here.
 """
 
 from __future__ import annotations

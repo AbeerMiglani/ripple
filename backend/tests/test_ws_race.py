@@ -68,7 +68,9 @@ class _FakePubSub:
     async def unsubscribe(self, _channel):
         pass
 
-    async def close(self):
+    # Only aclose(): redis-py deprecated the async PubSub.close() in 5.0.1,
+    # so a return to close() fails these tests.
+    async def aclose(self):
         pass
 
 

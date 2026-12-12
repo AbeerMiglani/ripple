@@ -153,4 +153,4 @@ async def simulation_websocket(websocket: WebSocket, sim_id: str):
         pass
     finally:
         await pubsub.unsubscribe(channel)
-        await pubsub.close()
+        await pubsub.aclose()
