@@ -202,6 +202,12 @@
   box-shadow: var(--rp-shadow-card);
 }
 
+/* A panel that renders nothing (ExplainPanel before a run ends) leaves its
+   card empty; hide it, or a bare border shows in the column. */
+.rp-card:empty {
+  display: none;
+}
+
 /*
  * — rp-blueprint —
  * The old square frame with corner ticks. Kept as a class name so existing

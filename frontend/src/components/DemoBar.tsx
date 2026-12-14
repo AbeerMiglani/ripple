@@ -189,7 +189,7 @@ export default function DemoBar() {
           <button
             className="rp-btn rp-btn-primary"
             onClick={startRecovery}
-            style={{ flexShrink: 0, background: "var(--rp-ok)", borderColor: "var(--rp-ok)", color: "#ffffff" }}
+            style={{ flexShrink: 0, background: "var(--rp-ok)", borderColor: "var(--rp-ok)", color: "var(--rp-text-on-accent)" }}
           >
             ▶ Run restoration
           </button>
@@ -241,7 +241,7 @@ export default function DemoBar() {
                   cursor: locked ? "not-allowed" : "pointer",
                   opacity: locked ? 0.4 : 1,
                   background: isCurrent ? tint : "var(--rp-bg-surface)",
-                  color: isCurrent ? "#ffffff" : isMilestone && !locked ? tint : "var(--rp-mute)",
+                  color: isCurrent ? "var(--rp-text-on-accent)" : isMilestone && !locked ? tint : "var(--rp-mute)",
                   border: `1px solid ${isCurrent || (isMilestone && !locked) ? tint : "var(--rp-divider)"}`,
                   fontWeight: isCurrent || isMilestone ? 600 : 400,
                   fontFamily: "var(--rp-font-body)",
