@@ -1,202 +1,181 @@
 # Ripple
 
-> Simulates how a single infrastructure failure cascades through a city's
-> power, water, transit and communications network, identifies the assets
-> whose loss does the most damage, and recommends interventions verified by
-> resimulation rather than heuristic estimates.
+Ripple is a cascading failure simulator for city infrastructure.
 
-**Live demo:** [ripple.abeermiglani.com](https://ripple.abeermiglani.com/). It is
-public: no sign-in is needed, requests are rate limited per visitor, and runs
-and scenarios are deleted after 7 days.
+You select one or more assets to fail, for example a power substation. Ripple then
+shows how that failure spreads through the power, water, road and telecom network,
+wave by wave. It shows which assets do the most damage when they fail. It also
+recommends repairs, and it checks each repair by running the simulation again.
 
----
-
-## Quick Start
-
-### Prerequisites
-
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (with Docker Compose v2)
-- [Node.js 20+](https://nodejs.org/) (for the frontend dev server)
-
-### 1. Clone and configure
-
-```bash
-git clone https://github.com/AbeerMiglani/ripple.git
-cd ripple
-cp .env.example .env
-```
-
-### 2. Start the backend services
-
-```bash
-docker compose up --build
-```
-
-This starts:
-- **PostgreSQL 16 + PostGIS 3.4** on port 5432
-- **Neo4j 5.21.0 + GDS** on ports 7474 (browser) / 7687 (bolt)
-- **Redis 7.4** on port 6379
-- **FastAPI backend** on port 8000
-- **Celery worker** for async simulation jobs
-
-Wait for all health checks to pass (~30s for Neo4j's first startup).
-
-> **Upgrading an existing database?** Revision `c4f2a7d9e1b1` was an abandoned
-> migration branch and has been removed — it left the history with two heads,
-> which made `alembic upgrade head` fail and blocked the `migrator` and `seeder`
-> services. A fresh database needs no action. A database that was stamped at that
-> revision directly must be repaired once, because the surviving branch re-adds
-> two of its columns:
->
-> ```sql
-> ALTER TABLE nodes DROP COLUMN IF EXISTS name_source;
-> ALTER TABLE nodes DROP COLUMN IF EXISTS data_quality;
-> ```
-> ```bash
-> alembic stamp bbb3dbb1490c && alembic upgrade head
-> ```
->
-> Its remaining columns are nullable or carry server defaults, so leaving them in
-> place is harmless. Check with `alembic current` if you are unsure.
-
-### 3. Verify the backend
-
-```bash
-curl http://localhost:8000/health
-# → {"status":"ok","services":{"postgres":"ok","neo4j":"ok","redis":"ok"}}
-```
-
-### 4. Start the frontend
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Open [http://localhost:5173](http://localhost:5173) in your browser.
-
-### 5. Access service UIs
-
-| Service | URL |
-|---------|-----|
-| Frontend | [localhost:5173](http://localhost:5173) |
-| Backend API docs | [localhost:8000/docs](http://localhost:8000/docs) |
-| Neo4j Browser | [localhost:7474](http://localhost:7474) |
+**Live demo:** [ripple.abeermiglani.com](https://ripple.abeermiglani.com/).
+You do not need to sign in. Requests are rate limited per visitor. Runs and
+scenarios are deleted after 7 days.
 
 ---
 
-## Quick Demo (one command)
+## About this project
 
-**Prerequisites:** Git and [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-with Docker Compose v2. Nothing else — no Node, Python, or `curl` needed on this path.
-
-```bash
-./demo up
-```
-
-Then open **[http://localhost:5173](http://localhost:5173)**.
-
-`./demo up` builds the images, starts Postgres, Neo4j, Redis, the API and the
-Celery worker, applies the Alembic migrations, ingests the checked-in seed
-network, and waits for each of those to actually report ready before printing
-the URL. It waits on real health signals rather than fixed delays, and it is
-safe to re-run — seed ingestion is idempotent and never rewrites `data/seed`.
-Neo4j's first start is the slow part (heap allocation plus the
-graph-data-science plugin), so allow a minute on a cold run.
-
-| Command | What it does |
-|---------|--------------|
-| `./demo up` | Start everything and verify it is ready. |
-| `./demo status` | Re-check readiness and print the URLs. Exits non-zero if the demo is not usable. Changes nothing. |
-| `./demo logs [service...]` | Follow logs, e.g. `./demo logs backend`. |
-| `./demo test` | Run the deterministic cascade + intervention walkthrough (`data/scripts/demo_scenario.py`) inside the backend container. |
-| `./demo down` | Stop the containers. **Data is preserved** — the next `./demo up` is fast. |
-| `./demo reset [-y]` | **Destructive.** Delete the local Postgres, Neo4j and Redis Docker volumes, then bring everything back up clean. Prompts for confirmation; `-y` for non-interactive use. |
-
-Run `./demo help` for the full usage text and the `DEMO_*_TIMEOUT` environment
-variables that adjust the readiness budgets on a slow machine.
-
-**Credentials.** The first run copies `.env.example` to `.env` if you do not
-already have one; an existing `.env` is never modified. Those values —
-`ripple` / `ripple_dev` for Postgres and `neo4j` / `ripple_dev_neo4j` for the
-[Neo4j Browser](http://localhost:7474) — are **development and demo credentials
-only, intended for a local machine and never for a deployment**. `.env` is
-git-ignored and stays on your machine.
-
-**Windows.** Run `./demo` from Git Bash or WSL.
-
-The manual workflow in [Quick Start](#quick-start) above still works exactly as
-documented: the containerised frontend sits behind the Compose `demo` profile,
-so a plain `docker compose up --build` starts the same six services as before
-and leaves port 5173 free for `npm run dev`. For broader host-side integration
-assertions, `python e2e_test.py` remains available to anyone with Python
-installed.
-
-> **Note on verification:** the `./demo` runner's own logic is covered by
-> offline tests (`backend/tests/test_demo_runner.py`) and its Compose wiring is
-> validated with `docker compose config`, but a full live-stack run of
-> `./demo up` has **not** been verified in the restricted environment this was
-> developed in, where Docker image-layer downloads are blocked. Please report
-> anything that behaves differently on a machine with normal registry access.
+- **Event:** Manipal Hackathon 2026 (September 2026).
+- **Team:** SatishSystemsInc. One person built Ripple.
+- **AI-assisted:** Ripple is an AI-assisted project. The author designed the
+  architecture: the system parts, the data model and the simulation approach.
+  AI coding tools wrote the code to that design.
 
 ---
 
-## Deploying to Vercel
+## Contents
 
-The live demo runs on Vercel as one project: the FastAPI app is a Vercel
-Function, and the built frontend is served from the CDN beside it, so the
-browser calls `/api` on the same origin. The Docker stack's Celery worker and
-Neo4j are left out; three settings switch the backend to match, and all of them
-default to the Docker behaviour:
+- [Features](#features)
+- [How Ripple works](#how-ripple-works)
+- [Architecture](#architecture)
+- [Tech stack](#tech-stack)
+- [Run Ripple on your computer](#run-ripple-on-your-computer)
+- [Deploy to Vercel](#deploy-to-vercel)
+- [Project structure](#project-structure)
+- [Development and testing](#development-and-testing)
+- [Security notes](#security-notes)
+- [Limits of the model](#limits-of-the-model)
+- [Credits and license](#credits-and-license)
 
-| Setting | Value on Vercel | Effect |
-| --- | --- | --- |
-| `SIMULATION_EXECUTION` | `inline` | A run executes inside the request that starts it, so the POST answers with the finished result. A run on the demo network takes milliseconds. |
-| `NEO4J_ENABLED` | `false` | Centrality is computed with NetworkX, which ranks the same as GDS. `/health` reports Neo4j as `disabled`. |
-| `PUBLIC_ACCESS_ROLE` | `operator` | Visitors without an API key can view and run simulations. Admin is never granted without a key. |
+---
 
-Project setup (once):
+## Features
 
-1. Create a Vercel project from this repository with **Root Directory** set
-   to `backend`. Vercel detects FastAPI from `[tool.vercel]` in
-   `backend/pyproject.toml`. Keep "Include files outside the root directory in
-   the Build Step" on, because the build reads `frontend/` and `data/seed/`.
-2. From the Vercel Marketplace, connect **Neon** (Postgres) and **Upstash**
-   (Redis) to the project. They set `DATABASE_URL`, `DATABASE_URL_UNPOOLED`
-   and `REDIS_URL`/`KV_URL`. Pick the Singapore region for both, to match the
-   function region in `backend/vercel.json`.
-3. Set these environment variables for Production and Preview:
+- **Cascade simulation.** Fail one or more assets and see the failure spread in
+  waves on a map and on a graph view.
+- **Two failure causes.** An asset fails when it gets too much load, or when it
+  loses all suppliers of a service that it needs (for example, a hospital with
+  no water supply).
+- **Criticality ranking.** Ripple ranks assets by betweenness centrality or
+  PageRank, so you can see the bottlenecks before you run a cascade.
+- **Impact numbers.** Each run gives the failed asset count, the change in
+  network efficiency, and an estimate of the population affected.
+- **Verified recommendations.** Ripple suggests two types of repair: a capacity
+  upgrade or a new backup link. It tests each one with a new simulation and
+  ranks them by the measured result.
+- **Scenario compare.** Apply a recommendation with one click and compare it
+  with the baseline run side by side.
+- **Data labels.** Every asset shows where its data came from (`observed`,
+  `estimated`, `derived` or `simulated`).
+- **One-command demo.** `./demo up` starts the full stack with Docker.
 
-   ```text
-   ENVIRONMENT=production
-   SIMULATION_EXECUTION=inline
-   NEO4J_ENABLED=false
-   API_KEY_AUTH_ENABLED=true
-   PUBLIC_ACCESS_ROLE=operator
-   CLIENT_IP_HEADER=x-real-ip
-   CORS_ORIGINS=["https://ripple.abeermiglani.com"]
-   DB_POOL_SIZE=2
-   DB_MAX_OVERFLOW=3
-   CRON_SECRET=<a random string of 16+ characters, marked Sensitive>
-   ```
+---
 
-Each deployment runs `backend/scripts/vercel_build.sh`. It migrates the
-database, seeds the demo network if it is missing (an existing network is
-kept, so saved runs stay valid), and builds the frontend into
-`backend/dist/`, which the app serves at `/` and Vercel publishes on its CDN. A daily Vercel Cron calls `GET /api/internal/cleanup`, which
-deletes runs and scenarios older than `RETENTION_DAYS` (default 7). It only
-accepts the `Authorization: Bearer $CRON_SECRET` header that Vercel sends.
+## How Ripple works
 
-Preview deployments run the same build. Unless Neon's per-preview database
-branches are enabled, they migrate the same database as production, so a pull
-request that adds a migration applies it before it is merged.
+### 1. The network is a directed graph
 
-To check a deployment end to end:
+Each asset is a **node**. Each node has a type, a location, a `capacity`, a
+`current_load`, a `failure_threshold` and a `population_served` value.
 
-```bash
-RIPPLE_BASE_URL=https://ripple.abeermiglani.com/api python e2e_test.py
-```
+Each dependency is a **directed edge**. Edge types are `power_supply`,
+`water_supply`, `road_link`, `depends_on` and the explicit forms
+`requires_power`, `requires_water` and `requires_transit`.
+
+The network is stored in PostgreSQL with PostGIS. For a run, Ripple builds an
+in-memory NetworkX graph from it. A run never changes the stored network.
+
+### 2. Load moves when an asset fails (Motter-Lai model)
+
+The cascade engine is in `backend/app/simulation/cascade.py`. It uses a load
+redistribution model of the Motter-Lai type:
+
+1. The assets that you select fail in wave 0.
+2. Each failed asset passes its load to its downstream neighbours that still
+   work.
+   - If the links have a `capacity`, the load is split in proportion to link
+     capacity. A link cannot carry more than its capacity.
+   - If the links have no capacity, the load is split equally.
+3. An asset fails in the next wave if its load is more than
+   `capacity × failure_threshold`.
+4. The engine repeats steps 2 and 3 until no new asset fails.
+
+### 3. Some assets need a service to work
+
+With `ENFORCE_EDGE_SEMANTICS=true` (the default), an asset also fails when it
+loses **every** supplier of a service that it needs. The rules are in
+`backend/app/simulation/semantics.py`:
+
+| Asset type | Needs |
+|------------|-------|
+| `hospital` | power and water |
+| `power_substation` | power |
+| `water_station` | power |
+| `telecom_tower` | power |
+| `road_junction` | transit (roads) |
+
+So a blocked road does not stop a substation. A hospital that keeps power but
+loses water does fail. If the data has no supplier of a service for an asset,
+Ripple does not treat that service as lost.
+
+### 4. Each wave is applied in one step
+
+Each wave has two phases:
+
+1. Ripple reads the state at the end of the last wave and finds every asset
+   that fails now.
+2. Ripple applies all of these failures and load changes together.
+
+Because of this, the result does not change with the order in which Ripple
+visits the nodes. The same input always gives the same result.
+
+A failed asset stays failed. It is never checked again. This stops a loop of
+dependencies (power feeds water, water feeds power) from going on for ever.
+
+### 5. A limit on the number of waves
+
+`MAX_CASCADE_WAVES` (default 50) is the maximum number of waves. If the cascade
+still spreads at this limit, Ripple stops it and returns the result with
+`cascade_stabilized = false`. The UI marks that run as truncated.
+
+### 6. What a run measures
+
+- **Failed assets per wave.** Each wave records the new failures and the total
+  failures so far.
+- **Global efficiency.** Ripple measures the efficiency of the network before
+  and after the cascade:
+  `E = 1 / (N × (N − 1)) × Σ 1 / d(i, j)`, where `d(i, j)` is the shortest
+  path length. After the cascade, Ripple uses only the assets that still work,
+  but it divides by the original node count `N`.
+- **Population affected.** Ripple puts a service area around each failed asset
+  and joins the areas, so it counts each person one time. If an asset has no
+  `service_radius_m`, Ripple uses a default radius for its type. The headline
+  figure is capped at the study area population (65,000 for Manipal). Ripple
+  also keeps the uncapped figure, and it flags a capped or overlapping
+  estimate in the UI. Code: `backend/app/simulation/population.py`.
+
+### 7. Criticality ranking
+
+`GET /api/networks/{id}/centrality` ranks assets by betweenness centrality or
+PageRank. With Neo4j on, Ripple uses Neo4j Graph Data Science. With Neo4j off,
+Ripple uses NetworkX, which gives the same ranking.
+
+### 8. Recommendations
+
+`GET /api/simulations/{id}/recommendations` returns repair options. The code is
+in `backend/app/services/recommendations.py`.
+
+Ripple makes two types of candidate:
+
+- **`upgrade_node`:** Make one asset twice as strong (double its capacity).
+  The failure threshold does not change.
+- **`add_edge`:** Add a backup link from an asset that still works to an asset
+  that lost its supply in wave 1.
+
+For each candidate, Ripple copies the network, applies the change, and runs the
+same cascade again. It then compares the result with the baseline. So each
+result is measured, not estimated (`verified: true`).
+
+Ripple sorts the candidates in this order:
+
+1. Most failures prevented.
+2. A hospital stays online.
+3. Most people kept in service (uncapped figure).
+4. Largest gain in network efficiency.
+5. Asset ID, so the order is always the same.
+
+Each candidate has a ready `scenario_payload`. You can apply it with one click
+and compare it with the baseline in the Scenario Compare view.
 
 ---
 
@@ -207,7 +186,7 @@ RIPPLE_BASE_URL=https://ripple.abeermiglani.com/api python e2e_test.py
 │                     React Frontend                       │
 │  MapLibre GL + deck.gl  │  Cytoscape.js  │  Controls    │
 └────────────┬────────────────────────────────────────────┘
-             │ REST (runs are polled until they settle)
+             │ REST (the frontend polls a run until it ends)
              ▼
 ┌─────────────────────────────────────────────────────────┐
 │                  FastAPI Backend                         │
@@ -230,170 +209,302 @@ RIPPLE_BASE_URL=https://ripple.abeermiglani.com/api python e2e_test.py
                └────────────────┘
 ```
 
-> **Important:** Simulations never mutate Neo4j. The worker reads the graph into an in-memory NetworkX model, runs the cascade, and writes results to PostgreSQL only.
+- **Simulations never change Neo4j.** The worker loads the graph into memory,
+  runs the cascade, and writes the results to PostgreSQL only.
+- **The frontend polls** `GET /api/simulations/{id}` until a run ends.
+- **The WebSocket** `/api/ws/simulations/{id}` sends each wave and the final
+  status to other clients. It closes with code 1000 after the final status.
 
-The bundled frontend polls `GET /api/simulations/{id}` until a run settles. The
-WebSocket stream (`/api/ws/simulations/{id}`) publishes each wave and the final
-status for other clients; it is rate limited like the `/api` routes and closes
-normally (code 1000) after the final status. With `SIMULATION_EXECUTION=inline`
-(the Vercel deployment) there is no Celery worker: the API process runs the
-cascade itself.
+Ripple has two execution modes:
+
+| Mode | Where | How a run executes |
+|------|-------|--------------------|
+| `celery` (default) | Docker Compose | The API puts the run on a Celery queue. A worker runs it. |
+| `inline` | Vercel | The API runs the cascade in the request. There is no worker and no Neo4j. |
 
 ---
 
-## Project Structure
+## Tech stack
 
+| Part | Technologies |
+|------|--------------|
+| Frontend | React 18, TypeScript, Vite, MapLibre GL, deck.gl, PMTiles, Cytoscape.js, Zustand, TanStack Query, Vitest |
+| Backend | Python 3.12, FastAPI, Uvicorn, Pydantic Settings, SQLAlchemy 2, GeoAlchemy2, Alembic, Celery |
+| Graph and maths | NetworkX, NumPy, SciPy, Shapely |
+| Data stores | PostgreSQL 16 + PostGIS 3.4, Neo4j 5.21 + Graph Data Science, Redis 7.4 |
+| Optional speed-up | Rust + PyO3 extension `ripple_graph_rs` for global efficiency |
+| Run and deploy | Docker Compose, Vercel (Neon Postgres, Upstash Redis), GitHub Actions CI |
+
+### Seed data
+
+The repository includes a demo network at real Manipal, India coordinates
+(`data/seed/`). It has 120 nodes (100 road junctions, 8 power substations,
+6 water stations, 4 hospitals and 2 telecom towers) and 217 edges.
+
+The assets, capacities, loads and population values are **synthetic**. All
+nodes are labelled `estimated`. Read `data/seed/README.md` for details.
+
+---
+
+## Run Ripple on your computer
+
+### Option A: One-command demo
+
+You need Git and [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+with Docker Compose v2. You do not need Node, Python or `curl`.
+
+```bash
+git clone https://github.com/AbeerMiglani/ripple.git
+cd ripple
+./demo up
 ```
+
+Then open [http://localhost:5173](http://localhost:5173).
+
+`./demo up` builds the images and starts Postgres, Neo4j, Redis, the API and the
+Celery worker. It applies the database migrations, loads the seed network, and
+waits until each part is ready. You can run it again safely. The first start of
+Neo4j is slow, so wait about one minute.
+
+| Command | What it does |
+|---------|--------------|
+| `./demo up` | Start everything and check that it is ready. |
+| `./demo status` | Check readiness again and show the URLs. Changes nothing. |
+| `./demo logs [service...]` | Follow the logs, for example `./demo logs backend`. |
+| `./demo test` | Run the cascade and repair walkthrough (`data/scripts/demo_scenario.py`) in the backend container. |
+| `./demo down` | Stop the containers. The data stays. |
+| `./demo reset [-y]` | **Deletes data.** Remove the Postgres, Neo4j and Redis volumes, then start clean. |
+
+Run `./demo help` for all options. On Windows, run `./demo` from Git Bash or WSL.
+
+**Credentials.** The first run copies `.env.example` to `.env`. These values are
+for a local computer only. Do not use them in a deployment.
+
+**Note:** Tests cover the `./demo` script, but a full live run of `./demo up`
+was not checked in the environment where it was built, because that
+environment could not download Docker images.
+
+### Option B: Manual start
+
+You need Docker Desktop (with Compose v2) and Node.js 20 or later.
+
+1. Clone and configure:
+
+   ```bash
+   git clone https://github.com/AbeerMiglani/ripple.git
+   cd ripple
+   cp .env.example .env
+   ```
+
+2. Start the backend services:
+
+   ```bash
+   docker compose up --build
+   ```
+
+   This starts PostgreSQL + PostGIS (port 5432), Neo4j + GDS (ports 7474 and
+   7687), Redis (port 6379), the FastAPI backend (port 8000) and the Celery
+   worker. The `migrator` and `seeder` services set up the database.
+
+3. Check the backend:
+
+   ```bash
+   curl http://localhost:8000/health
+   # → {"status":"ok","services":{"postgres":"ok","neo4j":"ok","redis":"ok"}}
+   ```
+
+4. Start the frontend:
+
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+
+5. Open these pages:
+
+   | Service | URL |
+   |---------|-----|
+   | Frontend | [localhost:5173](http://localhost:5173) |
+   | API docs | [localhost:8000/docs](http://localhost:8000/docs) |
+   | Neo4j Browser | [localhost:7474](http://localhost:7474) |
+
+> **Old database?** Migration revision `c4f2a7d9e1b1` was removed. A new
+> database needs no action. If your database is stamped at that revision, run
+> this one time:
+>
+> ```sql
+> ALTER TABLE nodes DROP COLUMN IF EXISTS name_source;
+> ALTER TABLE nodes DROP COLUMN IF EXISTS data_quality;
+> ```
+> ```bash
+> alembic stamp bbb3dbb1490c && alembic upgrade head
+> ```
+
+---
+
+## Deploy to Vercel
+
+The live demo runs on Vercel as one project. The FastAPI app is a Vercel
+Function. The built frontend is on the Vercel CDN, and it calls `/api` on the
+same origin. There is no Celery worker and no Neo4j. Three settings change the
+backend for this:
+
+| Setting | Value on Vercel | Effect |
+| --- | --- | --- |
+| `SIMULATION_EXECUTION` | `inline` | The request that starts a run also completes it. |
+| `NEO4J_ENABLED` | `false` | NetworkX calculates centrality. `/health` shows Neo4j as `disabled`. |
+| `PUBLIC_ACCESS_ROLE` | `operator` | Visitors without an API key can view and run simulations. Admin always needs a key. |
+
+Set up the project one time:
+
+1. Create a Vercel project from this repository. Set **Root Directory** to
+   `backend`. Keep "Include files outside the root directory in the Build
+   Step" on, because the build reads `frontend/` and `data/seed/`.
+2. From the Vercel Marketplace, connect **Neon** (Postgres) and **Upstash**
+   (Redis). Use the Singapore region for both, to match `backend/vercel.json`.
+3. Set these environment variables for Production and Preview:
+
+   ```text
+   ENVIRONMENT=production
+   SIMULATION_EXECUTION=inline
+   NEO4J_ENABLED=false
+   API_KEY_AUTH_ENABLED=true
+   PUBLIC_ACCESS_ROLE=operator
+   CLIENT_IP_HEADER=x-real-ip
+   CORS_ORIGINS=["https://ripple.abeermiglani.com"]
+   DB_POOL_SIZE=2
+   DB_MAX_OVERFLOW=3
+   CRON_SECRET=<a random string of 16+ characters, marked Sensitive>
+   ```
+
+Each deployment runs `backend/scripts/vercel_build.sh`. This script migrates
+the database, loads the demo network if it is not there, and builds the
+frontend into `backend/dist/`.
+
+A daily Vercel Cron calls `GET /api/internal/cleanup`. It deletes runs and
+scenarios older than `RETENTION_DAYS` (default 7). It accepts only the
+`Authorization: Bearer $CRON_SECRET` header.
+
+**Caution:** Preview deployments use the same build. Unless you turn on Neon
+database branches for previews, a preview migrates the production database.
+
+To test a deployment end to end:
+
+```bash
+RIPPLE_BASE_URL=https://ripple.abeermiglani.com/api python e2e_test.py
+```
+
+---
+
+## Project structure
+
+```text
 ripple/
+├── demo                        # One-command demo runner
 ├── docker-compose.yml          # All backend services
 ├── .env.example                # Environment template
+├── e2e_test.py                 # End-to-end test against a running API
 ├── backend/
 │   ├── app/
 │   │   ├── main.py             # FastAPI app
 │   │   ├── config.py           # Settings
 │   │   ├── celery_app.py       # Celery instance
-│   │   ├── db/                 # Database connectors
-│   │   ├── models/             # SQLAlchemy ORM
+│   │   ├── api/                # REST and WebSocket routes
+│   │   ├── db/                 # Postgres, Neo4j and Redis connectors
+│   │   ├── models/             # SQLAlchemy models
 │   │   ├── schemas/            # Pydantic schemas
-│   │   ├── api/                # REST + WebSocket routes
-│   │   ├── services/           # Business logic
-│   │   └── simulation/         # Cascade engine
-│   ├── native/
-│   │   └── ripple_graph_rs/    # Optional Rust acceleration (see its README)
-│   └── tests/
+│   │   ├── services/           # Ingestion, centrality, recommendations, retention
+│   │   └── simulation/         # Cascade engine, edge rules, population impact
+│   ├── alembic/                # Database migrations
+│   ├── native/ripple_graph_rs/ # Optional Rust speed-up (see its README)
+│   ├── scripts/vercel_build.sh # Vercel build step
+│   └── tests/                  # Backend tests
 ├── frontend/
+│   ├── public/                 # Basemap fonts, sprites and Manipal map tiles
 │   └── src/
-│       ├── components/         # React components (incl. deck.gl layer defs)
+│       ├── components/         # Map, graph, panels and timeline
+│       ├── demo/               # Guided demo presets
+│       ├── map/                # Basemap style
 │       ├── stores/             # Zustand state
-│       ├── api/                # TanStack Query hooks
+│       ├── api/                # API client and TanStack Query hooks
 │       └── types/              # Shared TypeScript types
 └── data/
-    ├── seed/                   # GeoJSON seed dataset
-    └── scripts/                # Data generation
+    ├── seed/                   # Seed network (GeoJSON nodes, JSON edges)
+    └── scripts/                # Data generation and demo scenario
 ```
-
----
-
-## Recommendation Engine
-
-Ripple features an automated, deterministic resilience recommendation engine (`backend/app/services/recommendations.py`) designed to help operators prevent or arrest cascading infrastructure collapses.
-
-### In-Memory Motter-Lai Resimulation
-Rather than relying on heuristic estimates or unverified approximations, every recommendation candidate is evaluated through an **in-memory Motter-Lai cascade resimulation**:
-1. The baseline network topology graph is cloned in memory.
-2. The prospective intervention (node capacity hardening or redundancy connection) is applied to the cloned graph.
-3. The exact baseline initial failure condition is replayed through the Motter-Lai overload engine.
-4. The resulting cascade waves, failed node count, population affected, and global topological efficiency are measured against baseline outcomes to compute genuine, verified deltas (`verified: True`).
-
-### Candidate Intervention Types
-The engine generates two distinct intervention types based on topological vulnerability:
-- **`upgrade_node` (Hardening):** Raises the operational capacity of critical downstream transit bottlenecks (such as wave-1 casualties absorbing initial failure shock). Candidates are evaluated at double their baseline capacity; the failure threshold is left unchanged.
-- **`add_edge` (Redundancy):** Generates structural bypass connections linking surviving operational assets to disconnected downstream service areas that lost upstream connectivity due to wave-1 casualties.
-
-### Deterministic Multi-Factor Ranking
-Candidates are ranked by the sort key in `get_recommendations`, applied in this order:
-1. **`failures_prevented`:** Net reduction in total failed nodes compared to the baseline cascade outcome.
-2. **`protects_critical_services` (Hospital Preservation):** Among candidates preventing an equal number of failures, those that keep a hospital online rank higher.
-3. **`raw_population_saved`:** Number of citizens spared from power, water, or telecommunications outages.
-4. **`efficiency_gain`:** Post-cascade global network transmission efficiency delta ($\Delta E$).
-5. **Canonical ID tie-breaking:** Deterministic alphabetical tie-breaking on UUID ensures 100% reproducible ordering.
-
-Critical-service protection is therefore a tie-breaker *within* an impact tier, not
-an override of it: an intervention that prevents more failures outranks one that
-prevents fewer but happens to protect a hospital.
-
-### 1-Click Execution & Seamless Comparison
-Every candidate returned by `GET /api/simulations/{id}/recommendations` carries a pre-synthesized `scenario_payload`. When an operator applies a recommendation in the UI or via API:
-- The scenario is created with one click without manual UUID copy-pasting.
-- The mitigation scenario is rerun and registered directly in state.
-- The `ScenarioCompare` dashboard allows side-by-side verification confirming strictly-better cascade outcomes.
-
----
-
-## Key Metrics & Disclaimers
-
-- **Betweenness Centrality by Default:** Structural bottleneck criticality is calculated using Betweenness Centrality over the directed dependency topology, identifying nodes that lie on the greatest fraction of shortest paths across municipal infrastructure sectors.
-- **Population Impact & Municipal Cap:** Raw population impact sums the `population_served` across all affected assets. To prevent unrealistic double-counting across overlapping municipal service zones, the headline estimate is capped at the total study-area municipal population (**65,000** citizens for the Manipal study area).
-- **Capped vs. Uncapped Figures:** Simulations record both the capped `population_affected_estimate` and the uncapped `raw_population_affected`. Because a baseline and an intervention can *both* exceed the cap — reporting an identical headline figure and hiding a real improvement — before/after comparisons in the UI, the demo script and the E2E test are computed on the uncapped total while the cap remains disclosed. `raw_population_affected` is null for simulations recorded before that field existed.
-- **Unresolved Overlap Flag:** The system computes `is_population_capped` and `has_unresolved_overlap`. Both are returned by `GET /api/simulations/{id}` and rendered in the UI, so a capped or overlap-affected estimate is always flagged rather than presented as a precise count.
-- **Cascade Stability:** `cascade_stabilized` is false when a cascade was still spreading at the configured wave guardrail (`MAX_CASCADE_WAVES`, default 50). Such a run returns a valid bounded result and is labelled as truncated in the UI rather than being discarded.
-- **Data Provenance:** Every node carries a `data_quality` label (`observed` / `estimated` / `derived` / `simulated`). The shipped seed dataset is entirely synthetic and is labelled `estimated` throughout — see `data/seed/README.md` for the vocabulary.
 
 ---
 
 ## Development and testing
 
-All commands run from the repository root unless stated.
+Run these commands from the repository root unless the table says otherwise.
 
 | Area | Command | Needs |
 |------|---------|-------|
-| Backend unit tests | `cd backend && pip install -e ".[dev]" && pytest` | Python 3.12. Every datastore is mocked. |
+| Backend unit tests | `cd backend && pip install -e ".[dev]" && pytest` | Python 3.12. All data stores are mocked. |
 | Backend lint and types | `cd backend && flake8 app tests && ruff check . && mypy app` | `pip install flake8` |
 | Rust extension | `cd backend/native/ripple_graph_rs && cargo test --release` | Rust toolchain |
-| Rust/Python parity | build with `maturin build --release`, `pip install` the wheel, then `pytest tests/test_global_efficiency_parity.py` | maturin (skipped without the wheel) |
+| Rust and Python match | Build with `maturin build --release`, install the wheel, then `pytest tests/test_global_efficiency_parity.py` | maturin |
 | Frontend | `cd frontend && npm ci && npm test && npm run build` | Node 20 |
-| Schema drift | `cd backend && alembic upgrade head && alembic check` | a migrated PostGIS database |
-| Database-backed tests | `cd backend && RIPPLE_TEST_DATABASE_URL=postgresql+psycopg2://… pytest tests/test_network_delete_cascade.py tests/test_migrations.py` | a **disposable** migrated database |
-| Redis-backed tests | `cd backend && RIPPLE_TEST_REDIS_URL=redis://localhost:6379/15 pytest tests/test_redis_client.py` | a Redis database the app does not use (the test deletes only the keys it makes) |
-| End-to-end | `RIPPLE_BASE_URL=http://localhost:8000/api python e2e_test.py` | a running, seeded stack |
+| Schema drift | `cd backend && alembic upgrade head && alembic check` | A migrated PostGIS database |
+| Database tests | `cd backend && RIPPLE_TEST_DATABASE_URL=postgresql+psycopg2://… pytest tests/test_network_delete_cascade.py tests/test_migrations.py` | A **disposable** migrated database |
+| Redis tests | `cd backend && RIPPLE_TEST_REDIS_URL=redis://localhost:6379/15 pytest tests/test_redis_client.py` | A Redis database that the app does not use |
+| End to end | `RIPPLE_BASE_URL=http://localhost:8000/api python e2e_test.py` | A running stack with seed data |
 
-The unit suite ignores the app's own configuration in the shell: before the
-settings are built, `tests/conftest.py` removes every variable that
-`Settings` reads (`DATABASE_URL`, `SIMULATION_EXECUTION`, `NEO4J_ENABLED`, and
-so on), and it never reads `.env`. So the suite gives the same result in a
-shell that runs the local stack. The database-backed tests read
-`RIPPLE_TEST_DATABASE_URL`, which is not a setting, so they are not affected.
-`tests/test_demo_runner.py` also runs `shellcheck` on `./demo` when
-`shellcheck` is installed.
+The unit tests ignore your shell settings and `.env`, so they give the same
+result on any machine.
 
-The CI workflow (`.github/workflows/ci.yml`) runs all of these. Its
-`integration` job starts PostGIS and Redis service containers, migrates,
-checks for drift, seeds, forces a re-seed over a saved scenario, and runs the
-end-to-end test against a live API in inline execution mode.
+The CI workflow (`.github/workflows/ci.yml`) runs all of these checks. Its
+`integration` job starts PostGIS and Redis, migrates the database, checks for
+schema drift, loads the seed data, and runs the end-to-end test in inline mode.
 
-`alembic check` ignores tables that PostGIS owns (`spatial_ref_sys` and the
-tiger/topology schemas); see `include_object` in `backend/alembic/env.py`.
+---
 
-### Security notes
+## Security notes
 
-- API keys map to `viewer`, `operator` and `admin` roles. In production,
-  key authentication, explicit CORS origins and non-default credentials are
-  enforced at startup (`backend/app/config.py`).
-- Every `/api` route and the WebSocket handshake have a per-client, per-route
-  fixed-window rate limit (`RATE_LIMIT_PER_MINUTE`, default 60), stored in
-  Redis. `/health`, `/health/live` and the static frontend are not limited.
-  In production the limiter fails closed when Redis is unreachable.
-- The WebSocket takes its key, in this order, from the `Authorization` or
-  `X-API-Key` header, from a subprotocol, or from `?api_key=`. Browsers cannot
-  set handshake headers, so a browser offers the key as a subprotocol, beside
-  `ripple` (the server selects `ripple`, so the key is not echoed back):
+- **Roles.** API keys map to `viewer`, `operator` and `admin` roles. In
+  production, the app does not start without key authentication, explicit CORS
+  origins and non-default credentials (`backend/app/config.py`).
+- **Rate limits.** Every `/api` route and the WebSocket handshake have a rate
+  limit per client and per route (`RATE_LIMIT_PER_MINUTE`, default 60), stored
+  in Redis. In production, requests are refused if Redis is not available.
+- **WebSocket keys.** The WebSocket reads the key from the `Authorization` or
+  `X-API-Key` header, then from a subprotocol, then from `?api_key=`. A browser
+  cannot set handshake headers, so it sends the key as a subprotocol:
 
   ```js
   const encoded = btoa(apiKey).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   new WebSocket(url, ["ripple", `ripple.api-key.${encoded}`]);
   ```
 
-  `?api_key=` still works for existing clients. The server redacts it from
-  its own logs, but proxies in front of the API may log URLs, so do not use
-  it in new code.
-- A refused WebSocket handshake gets a real HTTP status with a JSON `detail`:
-  400 bad simulation id, 401 bad or missing key, 404 unknown simulation, 429
-  over the rate limit (with `Retry-After`), 503 limiter unavailable. On an
-  ASGI server without the WebSocket denial-response extension, the socket
-  closes with code 1008 or 1013 instead.
-- Every response carries `X-Content-Type-Options: nosniff`,
-  `Referrer-Policy: strict-origin-when-cross-origin` and a
-  `Content-Security-Policy` (`CONTENT_SECURITY_POLICY` in
-  `backend/app/main.py`; `backend/vercel.json` sends the same one, and a test
-  keeps them equal). Scripts and workers load only from the site itself; the
-  one outside source is Google Fonts. If you add a script, font, tile or API
-  host, add it to both places.
-- Only this site, `abeermiglani.com` and its subdomains may show Ripple in an
-  iframe (CSP `frame-ancestors`; change `FRAME_ANCESTORS` in `main.py` and
-  `vercel.json`). `X-Frame-Options` is not sent: it cannot list sites.
-  `/docs` and `/redoc` (off in production) get only the iframe rule, because
-  Swagger UI loads its scripts from a CDN.
+  Do not use `?api_key=` in new code, because proxies can log URLs.
+- **Headers.** Every response has `X-Content-Type-Options`, `Referrer-Policy`
+  and a `Content-Security-Policy`. The CSP is in `backend/app/main.py` and in
+  `backend/vercel.json`, and a test keeps them the same. If you add a new
+  script, font, tile or API host, add it to both files.
+- **Frames.** Only this site and `abeermiglani.com` (with its subdomains) can
+  show Ripple in an iframe (`FRAME_ANCESTORS` in `main.py` and `vercel.json`).
 
 ---
 
-## License (TBD)
+## Limits of the model
+
+- The seed network is synthetic. Do not use the results for real planning.
+- Population figures are estimates from service areas. They are not census
+  counts.
+- The cascade is a simplified load model. It does not model physical power
+  flow, water pressure or traffic.
+- A run that reaches `MAX_CASCADE_WAVES` is a partial result. The UI marks it.
+
+---
+
+## Credits and license
+
+- Built for **Manipal Hackathon 2026** by team **SatishSystemsInc**.
+- **AI-assisted:** the author designed the architecture, and AI coding tools
+  wrote the code.
+- Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright)
+  contributors. The basemap is a self-hosted [Protomaps](https://protomaps.com/)
+  extract. See `data/tiles/README.md` for details.
+- License: to be decided.
