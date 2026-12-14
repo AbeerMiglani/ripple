@@ -12,10 +12,10 @@ import Section from "./shared/Section";
 import { useNodeLookup } from "../hooks/useNodeLookup";
 
 const WAVE_COLORS = ["var(--rp-wave-0)", "var(--rp-wave-1)", "var(--rp-wave-2)"];
-// The "W1" and "W2" labels are text, and the orange wave colours are too light
-// for text in the light theme, so the labels use the darker shades. The red of
-// W0 is dark enough for text this large. The bars keep the wave colours.
-const WAVE_TEXT_COLORS = ["var(--rp-wave-0)", "var(--rp-wave-1-strong)", "var(--rp-wave-2-strong)"];
+// The "W0", "W1" and "W2" labels are text, and the wave colours are too light
+// for text in the light theme, so the labels use the darker shades. The bars
+// keep the wave colours.
+const WAVE_TEXT_COLORS = ["var(--rp-wave-0-strong)", "var(--rp-wave-1-strong)", "var(--rp-wave-2-strong)"];
 
 export default function WaveBreakdown() {
   const result = useSimulationStore((s) => s.result);

@@ -151,7 +151,9 @@
   --rp-focus-ring: #60a5fa;
 
   --rp-wave-2: #f59e0b;
-  --rp-wave-0-strong: var(--rp-wave-0);
+  /* Dark keeps one red for every theme as --rp-wave-0, which is only 3.9:1
+     on the dark hover row, so its text shade is lighter instead. */
+  --rp-wave-0-strong: #f87171;
   --rp-wave-1-strong: var(--rp-wave-1);
   --rp-wave-2-strong: var(--rp-wave-2);
   --rp-status-critical: #f87171;
