@@ -27,8 +27,17 @@ export const BASEMAP_BOUNDS: [[number, number], [number, number]] = [
   [74.83, 13.39],
 ];
 
-/** The Protomaps flavour; the sprite is built for the same one. */
+/**
+ * The Protomaps flavour the sprite (icon sheet) is built for. Only this one
+ * is built (data/scripts/build_basemap.py), so it serves both map themes.
+ */
 export const BASEMAP_FLAVOR = "dark";
+
+/** The colour theme of the map's own layers: land, water, roads, labels. */
+export type BasemapTheme = "light" | "dark";
+
+/** Design D is light by default; dark is an option. */
+export const DEFAULT_BASEMAP_THEME: BasemapTheme = "light";
 
 const ATTRIBUTION =
   '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors, © <a href="https://protomaps.com" target="_blank">Protomaps</a>';
@@ -36,8 +45,9 @@ const ATTRIBUTION =
 /**
  * Build the style. `origin` is the page origin (`window.location.origin`):
  * MapLibre resolves `glyphs` and `sprite` as absolute URLs, not page-relative.
+ * `theme` follows the app's light or dark theme.
  */
-export function basemapStyle(origin: string): StyleSpecification {
+export function basemapStyle(origin: string, theme: BasemapTheme = DEFAULT_BASEMAP_THEME): StyleSpecification {
   return {
     version: 8,
     glyphs: `${origin}/basemap/fonts/{fontstack}/{range}.pbf`,
@@ -52,7 +62,7 @@ export function basemapStyle(origin: string): StyleSpecification {
     // Earth, water, land use, roads, buildings, boundaries and labels, styled
     // against this source. English names where OSM has them, the local name
     // otherwise.
-    layers: layers(BASEMAP_SOURCE_ID, namedTheme(BASEMAP_FLAVOR), { lang: "en" }),
+    layers: layers(BASEMAP_SOURCE_ID, namedTheme(theme), { lang: "en" }),
   };
 }
 

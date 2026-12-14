@@ -14,7 +14,13 @@ interface UIState {
   hoveredEdgeId: string | null;
   selectedNodeIds: Set<string>; // Supports multi-select for initial failures
   redundancyNodes: string[]; // Up to 2 nodes for new edge
-  
+  /** Colour theme. Light is the default; dark is an option in the header. */
+  theme: "light" | "dark";
+  /** What the main card shows: the geographic map or the topology graph. */
+  mainView: "map" | "graph";
+
+  setTheme: (theme: "light" | "dark") => void;
+  setMainView: (view: "map" | "graph") => void;
   setMode: (mode: "default" | "add_redundancy") => void;
   setNetworkId: (id: string | null) => void;
   setHoveredNode: (id: string | null) => void;
@@ -32,7 +38,16 @@ export const useUIStore = create<UIState>((set) => ({
   hoveredEdgeId: null,
   selectedNodeIds: new Set(),
   redundancyNodes: [],
+  theme: "light",
+  mainView: "map",
 
+  setTheme: (theme) => {
+    // Set on <html> before the re-render, so canvas views that read the CSS
+    // variables (the graph) see the new theme's colours.
+    if (typeof document !== "undefined") document.documentElement.dataset.theme = theme;
+    set({ theme });
+  },
+  setMainView: (mainView) => set({ mainView }),
   setMode: (mode) => set({ mode, redundancyNodes: [] }),
   setNetworkId: (id) => set({ networkId: id, selectedNodeIds: new Set(), redundancyNodes: [] }),
   setHoveredNode: (id) => set({ hoveredNodeId: id }),

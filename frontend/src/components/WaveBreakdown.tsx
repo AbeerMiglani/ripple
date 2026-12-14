@@ -42,7 +42,7 @@ export default function WaveBreakdown() {
 
   return (
     <Section title="Cascade waves" state={state}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 1, background: "rgba(148,188,227,.12)" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 1, background: "var(--rp-divider)" }}>
         {result.waves.map((w, i) => {
           const color = WAVE_COLORS[Math.min(i, 2)];
           const open = currentWave === i;
@@ -64,7 +64,7 @@ export default function WaveBreakdown() {
                 alignItems: "flex-start",
                 gap: 11,
                 padding: "10px 11px",
-                background: open ? "#1a2330" : "var(--rp-surface-3)",
+                background: open ? "var(--rp-bg-hover)" : "var(--rp-surface-3)",
                 border: "none",
                 borderLeft: `3px solid ${color}`,
                 cursor: "pointer",
@@ -89,7 +89,7 @@ export default function WaveBreakdown() {
                     {names.map((n, j) => (
                       <span
                         key={j}
-                        style={{ fontSize: 10.5, padding: "2px 6px", background: "rgba(148,188,227,.1)", border: "1px solid var(--rp-divider)", color: "var(--rp-accent-soft)" }}
+                        style={{ fontSize: 10.5, padding: "2px 6px", background: "var(--rp-divider)", border: "1px solid var(--rp-divider)", color: "var(--rp-accent-soft)" }}
                       >
                         {n}
                       </span>

@@ -23,8 +23,8 @@ import AdvancedDetails from "./shared/AdvancedDetails";
 
 const GRID: React.CSSProperties = {
   display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(142px, 1fr))",
-  gap: 9,
+  gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
+  gap: 12,
 };
 
 const HEADLINE_LABELS = ["Assets offline", "People affected", "Recommended next step"];

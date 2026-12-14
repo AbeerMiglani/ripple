@@ -8,10 +8,10 @@ import React from "react";
 export type BannerTone = "info" | "warning" | "success" | "error";
 
 const TONE_STYLE: Record<BannerTone, { bg: string; border: string; fg: string; icon: string }> = {
-  info: { bg: "rgba(148,188,227,.08)", border: "rgba(148,188,227,.3)", fg: "#c2dcf3", icon: "var(--rp-accent)" },
-  warning: { bg: "rgba(227,163,63,.12)", border: "rgba(227,163,63,.42)", fg: "#f0c98a", icon: "var(--rp-wave-2)" },
-  success: { bg: "rgba(79,174,131,.09)", border: "rgba(79,174,131,.4)", fg: "#a9d8c2", icon: "var(--rp-ok)" },
-  error: { bg: "rgba(240,68,56,.1)", border: "rgba(240,68,56,.4)", fg: "#ffb4ad", icon: "var(--rp-wave-0)" },
+  info: { bg: "var(--rp-bg-subtle)", border: "var(--rp-border-strong)", fg: "var(--rp-text-primary)", icon: "var(--rp-accent)" },
+  warning: { bg: "var(--rp-tint-warn)", border: "var(--rp-tint-warn-border)", fg: "var(--rp-text-primary)", icon: "var(--rp-wave-2)" },
+  success: { bg: "var(--rp-tint-ok)", border: "var(--rp-tint-ok-border)", fg: "var(--rp-text-primary)", icon: "var(--rp-ok)" },
+  error: { bg: "var(--rp-tint-critical)", border: "var(--rp-tint-critical-border)", fg: "var(--rp-text-primary)", icon: "var(--rp-wave-0)" },
 };
 
 export default function Banner({

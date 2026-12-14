@@ -230,7 +230,7 @@ const ScenarioCompare: React.FC = () => {
               <p style={{ margin: "3px 0", fontSize: 12 }}>Final eff: {data.baseline_result.global_efficiency_after.toFixed(3)}</p>
             )}
           </div>
-          <div style={{ flex: 1, padding: 10, background: "rgba(79,174,131,.08)", border: "1px solid rgba(79,174,131,.35)" }}>
+          <div style={{ flex: 1, padding: 10, background: "var(--rp-tint-ok)", border: "1px solid var(--rp-tint-ok-border)" }}>
             <h5 style={{ margin: "0 0 6px 0", color: "var(--rp-teal-bright)", fontSize: 12 }}>What-if scenario</h5>
             <p style={{ margin: "3px 0", fontSize: 12 }}>
               Failed: <strong style={{ color: "var(--rp-teal-bright)" }}>{data.scenario_result.total_failed}</strong>

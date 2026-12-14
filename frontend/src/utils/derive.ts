@@ -99,7 +99,7 @@ export function buildExplanation(params: {
   const uncapped = compPop(result);
   entries.push({
     category: "Estimated population",
-    color: "#c58fc4",
+    color: "#9333ea",
     field: "raw_population_affected",
     text: `${
       result.deduplicated_population_affected != null

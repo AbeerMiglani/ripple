@@ -133,8 +133,6 @@ export default function ExplainPanel() {
           className="rp-blueprint"
           style={{ padding: 12, display: "flex", flexDirection: "column", gap: 10, background: "var(--rp-surface-3)" }}
         >
-          <i className="rp-corner tl" />
-          <i className="rp-corner br" />
 
           <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
             <span style={{ fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: "var(--rp-text-xl)" }}>
@@ -143,8 +141,6 @@ export default function ExplainPanel() {
             <span
               style={{
                 fontSize: "var(--rp-text-xs)",
-                textTransform: "uppercase",
-                letterSpacing: "0.1em",
                 color: "var(--rp-mute)",
               }}
             >
@@ -163,7 +159,7 @@ export default function ExplainPanel() {
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-            <span style={{ fontSize: "var(--rp-text-xs)", letterSpacing: "0.13em", textTransform: "uppercase", color: "var(--rp-dim)" }}>
+            <span style={{ fontSize: "var(--rp-text-xs)", color: "var(--rp-dim)" }}>
               Root cause
             </span>
             <p style={{ margin: 0, fontSize: "var(--rp-text-md)", color: "var(--rp-text-dim)", lineHeight: 1.55 }}>
@@ -178,11 +174,11 @@ export default function ExplainPanel() {
               flexDirection: "column",
               gap: 5,
               padding: "10px 11px",
-              background: "rgba(92,178,166,.10)",
+              background: "var(--rp-tint-saved)",
               borderLeft: "3px solid var(--rp-teal-bright)",
             }}
           >
-            <span style={{ fontSize: "var(--rp-text-xs)", letterSpacing: "0.13em", textTransform: "uppercase", color: "var(--rp-teal-bright)" }}>
+            <span style={{ fontSize: "var(--rp-text-xs)", color: "var(--rp-teal-bright)" }}>
               Recommended action
             </span>
             <span style={{ fontSize: "var(--rp-text-lg)", color: "var(--rp-text)", lineHeight: 1.45 }}>
@@ -198,7 +194,7 @@ export default function ExplainPanel() {
           </div>
 
           <AdvancedDetails label="Asset details" hint="id · provenance">
-            <div style={{ display: "flex", flexDirection: "column", gap: 1, background: "rgba(148,188,227,.12)" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 1, background: "var(--rp-divider)" }}>
               {[
                 { k: "id", v: inspected.id },
                 { k: "capacity", v: String(inspected.capacity) },
@@ -229,8 +225,6 @@ export default function ExplainPanel() {
           className="rp-blueprint"
           style={{ padding: 12, display: "flex", flexDirection: "column", gap: 10, background: "var(--rp-surface-3)" }}
         >
-          <i className="rp-corner tl" />
-          <i className="rp-corner br" />
           <span style={{ fontSize: "var(--rp-text-sm)", color: "var(--rp-mute)", lineHeight: 1.45 }}>
             Select an asset on the map to see why it failed and what to do about it.
           </span>
@@ -238,7 +232,7 @@ export default function ExplainPanel() {
             <div key={i} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <span style={{ display: "flex", alignItems: "center", gap: 7 }}>
                 <span style={{ width: 8, height: 8, background: x.color, flexShrink: 0 }} />
-                <span style={{ fontSize: "var(--rp-text-xs)", letterSpacing: "0.13em", textTransform: "uppercase", color: x.color }}>
+                <span style={{ fontSize: "var(--rp-text-xs)", color: x.color }}>
                   {x.category}
                 </span>
               </span>
@@ -253,7 +247,7 @@ export default function ExplainPanel() {
                 autonomous decision, and no claim is made that these synthetic assets correspond to
                 real-world infrastructure.
               </span>
-              <div style={{ display: "flex", flexDirection: "column", gap: 1, background: "rgba(148,188,227,.12)" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 1, background: "var(--rp-divider)" }}>
                 {entries!.map((x, i) => (
                   <div key={i} style={{ display: "flex", alignItems: "baseline", gap: 10, padding: "5px 8px", background: "var(--rp-surface-3)" }}>
                     <span style={{ fontFamily: "var(--rp-font-mono)", fontSize: "var(--rp-text-xs)", color: "var(--rp-dim)" }}>{x.field}</span>
@@ -280,7 +274,7 @@ export default function ExplainPanel() {
             recorded fields are shown below exactly as the engine wrote them.
           </span>
           <ProvenanceTag kind="muted" label="Recorded fields only" />
-          <div style={{ display: "flex", flexDirection: "column", gap: 1, background: "rgba(148,188,227,.12)" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 1, background: "var(--rp-divider)" }}>
             {rawResultFields(result).map((f) => (
               <div key={f.k} style={{ display: "flex", alignItems: "baseline", gap: 10, padding: "5px 8px", background: "var(--rp-surface-3)" }}>
                 <span style={{ fontFamily: "var(--rp-font-mono)", fontSize: "var(--rp-text-xs)", color: "var(--rp-dim)" }}>{f.k}</span>

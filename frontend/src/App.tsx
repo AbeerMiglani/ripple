@@ -11,7 +11,6 @@ import WaveBreakdown from "./components/WaveBreakdown";
 import ExplainPanel from "./components/ExplainPanel";
 import DemoBar from "./components/DemoBar";
 import DemoRunner from "./demo/DemoRunner";
-import CollapsiblePane from "./components/shared/CollapsiblePane";
 import PaneErrorBoundary from "./components/shared/PaneErrorBoundary";
 import { UI_FLAGS } from "./config/uiFlags";
 import { useDemoStore } from "./demo/demoStore";
@@ -19,8 +18,8 @@ import { useNetworks, useNetworkTopology } from "./api/hooks";
 import { useUIStore } from "./stores/uiStore";
 import { useSimulationStore } from "./stores/simulationStore";
 
-// Cytoscape is about a fifth of the bundle and the topology pane starts
-// collapsed, so the graph view is loaded only when the pane is first opened.
+// Cytoscape is about a fifth of the bundle and the map is the default view,
+// so the graph view is loaded only when it is first opened.
 const GraphView = lazy(() => import("./components/GraphView"));
 
 interface LogEntry {
@@ -43,7 +42,7 @@ const TONE_ICON: Record<LogEntry["tone"], string> = { ok: "✓", warn: "!", err:
  * is actually driving the board — a static border would just be chrome.
  */
 const STORY_HIGHLIGHT = (active: boolean): React.CSSProperties => ({
-  borderLeft: `2px solid ${active ? "var(--rp-accent)" : "transparent"}`,
+  borderColor: active ? "var(--rp-accent)" : undefined,
   transition: "border-color 200ms ease",
 });
 
@@ -139,6 +138,15 @@ const App: React.FC = () => {
   } = useNetworks();
   const networkId = useUIStore((s) => s.networkId);
   const setNetworkId = useUIStore((s) => s.setNetworkId);
+  const theme = useUIStore((s) => s.theme);
+  const setTheme = useUIStore((s) => s.setTheme);
+  const mainView = useUIStore((s) => s.mainView);
+  const setMainView = useUIStore((s) => s.setMainView);
+
+  // The theme lives on <html> so that portals and MapLibre popups follow it.
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   useEffect(() => {
     if (networks && networks.length > 0 && !networkId) {
@@ -172,9 +180,9 @@ const App: React.FC = () => {
   const isDemoRunning = demoPhase !== "idle" && demoPhase !== "error" && demoPhase !== "complete";
   const sidebarRef = useRef<HTMLDivElement>(null);
 
-  // Bring the impact panels back into view on every phase change, so the
-  // numbers the narration is describing are the ones on screen. They are the
-  // first thing in the sidebar, so this is a scroll to the top.
+  // Bring the wave panel back into view on every phase change, so what the
+  // narration is describing is on screen. It is the first thing in the
+  // sidebar, so this is a scroll to the top.
   useEffect(() => {
     if (!isDemoRunning) return;
     sidebarRef.current?.scrollTo({ top: 0, behavior: "smooth" });
@@ -216,154 +224,142 @@ const App: React.FC = () => {
       {/* Headless: owns the demo run and paces its beats. Renders nothing. */}
       <DemoRunner />
 
-      {/* ---------- one-click demos ---------- */}
-      <DemoBar />
-
       {/* ---------- header ---------- */}
       <header
         style={{
           display: "flex",
           alignItems: "center",
-          gap: "14px 18px",
+          gap: "10px 12px",
           flexWrap: "wrap",
-          padding: "8px 18px",
+          padding: "10px 20px",
           minHeight: 56,
           flex: "none",
-          background: "var(--rp-surface)",
-          borderBottom: "1px solid var(--rp-divider)",
+          background: "var(--rp-bg-surface)",
+          borderBottom: "1px solid var(--rp-border-default)",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="var(--rp-accent)" strokeWidth={1.5}>
-            <circle cx="13" cy="13" r="2.2" fill="var(--rp-accent)" stroke="none" />
-            <circle cx="13" cy="13" r="6" opacity={0.7} />
-            <circle cx="13" cy="13" r="10.2" opacity={0.38} />
+        <div style={{ display: "flex", alignItems: "center", gap: 9, marginRight: 8 }}>
+          <svg width="24" height="24" viewBox="0 0 26 26" fill="none" stroke="var(--rp-text-primary)" strokeWidth={1.8} aria-hidden="true">
+            <circle cx="13" cy="13" r="2.4" fill="var(--rp-text-primary)" stroke="none" />
+            <circle cx="13" cy="13" r="6.2" opacity={0.75} />
+            <circle cx="13" cy="13" r="10.4" opacity={0.35} />
           </svg>
-          <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
-            <span style={{ fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: 19, letterSpacing: "0.06em", lineHeight: 1 }}>
-              RIPPLE
-            </span>
-            <span style={{ fontSize: 10, letterSpacing: "0.13em", textTransform: "uppercase", color: "var(--rp-faint)", lineHeight: 1 }}>
-              Cascade simulation · resilience planning
-            </span>
-          </div>
+          <span style={{ fontFamily: "var(--rp-font-heading)", fontWeight: 700, fontSize: 18, lineHeight: 1 }}>Ripple</span>
         </div>
 
-        <div style={{ width: 1, height: 28, background: "var(--rp-divider)" }} />
-
-        <div style={{ display: "flex", alignItems: "center", gap: 9, padding: "5px 10px", background: "var(--rp-surface-2)", border: "1px solid var(--rp-divider)" }}>
-          <span style={{ width: 5, height: 5, background: "var(--rp-teal)", display: "block", flexShrink: 0 }} />
-          <select
-            aria-label="Network"
-            value={networkId || ""}
-            onChange={(e) => setNetworkId(e.target.value)}
-            style={{
-              background: "transparent",
-              border: "none",
-              color: "var(--rp-text)",
-              fontFamily: "var(--rp-font-heading)",
-              fontWeight: 600,
-              fontSize: 14,
-              cursor: "pointer",
-            }}
-          >
+        <label className="rp-chip" title={`${topology.nodes.length} assets · ${topology.edges.length} links`}>
+          <span>Network</span>
+          <select aria-label="Network" value={networkId || ""} onChange={(e) => setNetworkId(e.target.value)}>
             {networks?.map((n) => (
-              <option key={n.id} value={n.id} style={{ background: "var(--rp-surface-2)" }}>
+              <option key={n.id} value={n.id}>
                 {n.name}
               </option>
             ))}
           </select>
-          <span style={{ fontSize: 10.5, color: "var(--rp-faint)", fontVariantNumeric: "tabular-nums" }}>
-            {topology.nodes.length} assets · {topology.edges.length} links
-          </span>
+        </label>
+
+        <div className="rp-chip" role="status">
+          <span style={{ width: 8, height: 8, borderRadius: "50%", display: "block", flexShrink: 0, background: badge.color }} />
+          <span>Scenario</span>
+          <span style={{ fontWeight: 600, color: "var(--rp-text-primary)" }}>{badge.text}</span>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 7, padding: "4px 10px", border: "1px solid var(--rp-divider)" }}>
-          <span style={{ width: 6, height: 6, borderRadius: "50%", display: "block", flexShrink: 0, background: badge.color }} />
-          <span style={{ fontSize: 10, letterSpacing: "0.13em", textTransform: "uppercase", color: "var(--rp-faint)" }}>Scenario</span>
-          <span style={{ fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: 13.5, color: badge.color }}>{badge.text}</span>
-        </div>
-
-        <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 14 }}>
-          <div
+        <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10 }}>
+          <span
             title="All figures in this demo come from a synthetic seed dataset"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 7,
-              padding: "4px 10px",
-              background: "rgba(227,163,63,.1)",
-              border: "1px solid rgba(227,163,63,.38)",
-            }}
+            className="rp-tag rp-tag-estimated"
+            style={{ fontSize: 12, padding: "3px 10px" }}
           >
-            <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="var(--rp-wave-2)" strokeWidth={1.5}>
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 16v-5M12 8h.01" />
-            </svg>
-            <span style={{ fontSize: 10, letterSpacing: "0.13em", textTransform: "uppercase", color: "var(--rp-wave-2)", fontWeight: 500 }}>
-              Demo data · synthetic / estimated
-            </span>
+            Demo data · sample values
+          </span>
+          <div className="rp-segment" role="group" aria-label="Colour theme">
+            <button type="button" aria-pressed={theme === "light"} onClick={() => setTheme("light")}>
+              Light
+            </button>
+            <button type="button" aria-pressed={theme === "dark"} onClick={() => setTheme("dark")}>
+              Dark
+            </button>
           </div>
         </div>
       </header>
+
+      {/* ---------- scenarios: one click runs a whole demo ---------- */}
+      <DemoBar />
 
       {/* ---------- main ---------- */}
       {/* Layout lives in tokens.css (.rp-main and friends) so that narrow
           screens can stack the map above the panels; inline styles cannot be
           overridden by a media query. */}
       <main className="rp-main">
-        {/* Collapsed on load: the graph is for tinkering, the map carries the
-            story. It is one click and a drag away for anyone who wants it. */}
-        <div className="rp-topology-slot">
-        <CollapsiblePane title="Topology" defaultOpen={false} defaultWidth={380}>
-          <PaneErrorBoundary what="topology graph" resetKey={networkId}>
-            <Suspense
-              fallback={
-                <div role="status" style={{ padding: 16, fontSize: 12, color: "var(--rp-mute)" }}>
-                  Loading topology graph…
-                </div>
-              }
-            >
-              <GraphView nodes={topology.nodes} edges={topology.edges} />
-            </Suspense>
-          </PaneErrorBoundary>
-        </CollapsiblePane>
-        </div>
-
         <div className="rp-map-col">
-          <div
-            style={{
-              padding: "8px 16px",
-              background: "var(--rp-surface-2)",
-              borderBottom: "1px solid var(--rp-divider)",
-              fontFamily: "var(--rp-font-heading)",
-              fontWeight: 600,
-              fontSize: 12,
-              letterSpacing: "0.1em",
-              textTransform: "uppercase",
-              color: "var(--rp-dim)",
-            }}
-          >
-            Geographic Map
+          {/* The key numbers sit above the map, where the eye lands first. */}
+          <div className="rp-card" style={STORY_HIGHLIGHT(isDemoRunning)}>
+            <ImpactSummary />
           </div>
-          <div style={{ flex: 1, overflow: "hidden" }}>
-            <MapView nodes={topology.nodes} edges={topology.edges} />
+
+          <div className="rp-card rp-map-card">
+            <div className="rp-map-card-head">
+              <div className="rp-segment" role="group" aria-label="View">
+                <button type="button" aria-pressed={mainView === "map"} onClick={() => setMainView("map")}>
+                  Map
+                </button>
+                <button type="button" aria-pressed={mainView === "graph"} onClick={() => setMainView("graph")}>
+                  Graph
+                </button>
+              </div>
+              <span style={{ fontSize: 12, color: "var(--rp-text-tertiary)" }}>
+                {topology.nodes.length} assets · {topology.edges.length} links
+              </span>
+            </div>
+            <div className="rp-map-stage">
+              {/* The map stays mounted under the graph, so switching back keeps
+                  its camera. The graph loads only when it is first opened. */}
+              <MapView nodes={topology.nodes} edges={topology.edges} />
+              {mainView === "graph" && (
+                <div style={{ position: "absolute", inset: 0, zIndex: 5, background: "var(--rp-bg-surface)" }}>
+                  <PaneErrorBoundary what="topology graph" resetKey={networkId}>
+                    <Suspense
+                      fallback={
+                        <div role="status" style={{ padding: 16, fontSize: 13, color: "var(--rp-text-tertiary)" }}>
+                          Loading the graph…
+                        </div>
+                      }
+                    >
+                      <GraphView nodes={topology.nodes} edges={topology.edges} />
+                    </Suspense>
+                  </PaneErrorBoundary>
+                </div>
+              )}
+            </div>
+            <CascadeTimeline />
           </div>
-          <CascadeTimeline />
         </div>
 
-        {/* Impact and waves lead: they are what the demo is narrating, and they
-            should be readable without scrolling. The manual controls follow. */}
+        {/* The right column: how the cascade spread, what to fix, then the
+            manual controls. The detail behind each one stays folded away. */}
         <div ref={sidebarRef} className="rp-sidebar">
-          <div style={STORY_HIGHLIGHT(isDemoRunning)}>
-            <ImpactSummary />
+          <div className="rp-card" style={STORY_HIGHLIGHT(isDemoRunning)}>
             <WaveBreakdown />
           </div>
-          <ControlPanel />
-          <RecommendationPanel />
-          <ExplainPanel />
-          {UI_FLAGS.criticalityPanel && <CriticalityPanel />}
-          {UI_FLAGS.scenarioComparePanel && <ScenarioCompare />}
+          <div className="rp-card">
+            <RecommendationPanel />
+          </div>
+          <div className="rp-card">
+            <ControlPanel />
+          </div>
+          <div className="rp-card">
+            <ExplainPanel />
+          </div>
+          {UI_FLAGS.criticalityPanel && (
+            <div className="rp-card">
+              <CriticalityPanel />
+            </div>
+          )}
+          {UI_FLAGS.scenarioComparePanel && (
+            <div className="rp-card">
+              <ScenarioCompare />
+            </div>
+          )}
         </div>
       </main>
 
@@ -371,13 +367,13 @@ const App: React.FC = () => {
       {UI_FLAGS.eventLogFooter && (
       <footer style={{ flex: "none", background: "var(--rp-bg)", borderTop: "1px solid var(--rp-divider)", padding: "9px 16px 11px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 7 }}>
-          <span style={{ fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--rp-dim)" }}>Event log</span>
+          <span style={{ fontSize: 10, color: "var(--rp-dim)" }}>Event log</span>
           <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 7, fontSize: 10.5, color: badge.color }}>
             <span style={{ width: 6, height: 6, borderRadius: "50%", display: "block", background: badge.color }} />
             {currentNetwork?.name ?? "—"}
           </span>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 1, background: "rgba(148,188,227,.1)", maxHeight: 108, overflow: "auto" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 1, background: "var(--rp-divider)", maxHeight: 108, overflow: "auto" }}>
           {log.length === 0 ? (
             <div style={{ padding: "6px 10px", background: "var(--rp-surface)", fontSize: 11.5, color: "var(--rp-mute)" }}>Nothing logged yet.</div>
           ) : (
@@ -400,7 +396,7 @@ const App: React.FC = () => {
                   {TONE_ICON[e.tone]}
                 </span>
                 <span style={{ fontSize: 12, color: "var(--rp-text-dim)", lineHeight: 1.4 }}>{e.msg}</span>
-                <span style={{ marginLeft: "auto", flexShrink: 0, fontSize: 10, letterSpacing: "0.13em", textTransform: "uppercase", color: "var(--rp-faint)" }}>
+                <span style={{ marginLeft: "auto", flexShrink: 0, fontSize: 10, color: "var(--rp-faint)" }}>
                   {e.tag}
                 </span>
               </div>
