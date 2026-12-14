@@ -49,8 +49,9 @@
   --rp-wave-0: #ef4444;
   --rp-wave-1: #f97316;
   --rp-wave-2: #d97706;
-  /* Darker wave fills for a filled chip with --rp-text-on-accent on it:
-     the wave colours above are too light for white text (3.2:1 and 3.8:1). */
+  /* Darker wave shades for small text on a light surface, and for a filled
+     chip with --rp-text-on-accent on it: the wave colours above are too
+     light for either (3.2:1 and 3.8:1 against white). */
   --rp-wave-0-strong: #b91c1c;
   --rp-wave-2-strong: #b45309;
   --rp-status-critical: #dc2626;
@@ -300,7 +301,7 @@
   background: var(--rp-bg-subtle);
 }
 .rp-tag-estimated {
-  color: var(--rp-wave-2);
+  color: var(--rp-wave-2-strong);
   background: var(--rp-tint-warn);
 }
 .rp-tag-derived {

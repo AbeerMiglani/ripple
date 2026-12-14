@@ -129,13 +129,15 @@ export default function DemoBar() {
     }
   })();
 
+  // The label is small text on the bar, so the wave states use the
+  // "-strong" shades, which stay readable in the light theme.
   const phaseColor =
     phase === "error"
-      ? "var(--rp-wave-0)"
+      ? "var(--rp-wave-0-strong)"
       : phase === "recovery" || phase === "complete"
       ? "var(--rp-ok)"
       : phase === "peak" || phase === "awaiting-recovery"
-      ? "var(--rp-wave-2)"
+      ? "var(--rp-wave-2-strong)"
       : phase === "idle"
       ? "var(--rp-mute)"
       : "var(--rp-accent)";
