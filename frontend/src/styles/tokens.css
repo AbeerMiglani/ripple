@@ -33,7 +33,7 @@
   --rp-border-strong: #d1d5db;
   --rp-text-primary: #111827;
   --rp-text-secondary: #4b5563;
-  --rp-text-tertiary: #6b7280;
+  --rp-text-tertiary: #666c7a;
   --rp-text-on-accent: #ffffff;
   --rp-accent-default: #111827;
   --rp-accent-hover: #1f2937;
@@ -43,6 +43,9 @@
   --rp-map-link-idle: #cbd2da;
   --rp-map-node: #6b7280;
   --rp-focus-ring: #2563eb;
+  /* text-tertiary and the status colours are a little darker than the Figma
+     values (#6b7280, #dc2626, #15803d, #0f766e), so that small text in them
+     keeps 4.5:1 also on the grey and tinted backgrounds. */
 
   /* Cascade waves, numbered from 0 like the backend's wave index. Figma's
      wave-1, wave-2 and wave-3 are --rp-wave-0, -1 and -2 here. */
@@ -56,10 +59,10 @@
   --rp-wave-0-strong: #b91c1c;
   --rp-wave-1-strong: #b43c0b;
   --rp-wave-2-strong: #a84d08;
-  --rp-status-critical: #dc2626;
-  --rp-status-ok: #15803d;
+  --rp-status-critical: #d12424;
+  --rp-status-ok: #126f35;
   --rp-status-info: #2563eb;
-  --rp-status-saved: #0f766e;
+  --rp-status-saved: #0e6b64;
   --rp-status-derived: #9333ea;
 
   /* Tinted backgrounds and borders for banners, tags and highlighted rows. */
@@ -272,7 +275,7 @@
 .rp-btn-danger {
   background: var(--rp-status-critical);
   border-color: var(--rp-status-critical);
-  color: #ffffff;
+  color: var(--rp-text-on-accent);
 }
 .rp-btn-danger:hover:not(:disabled) {
   background: var(--rp-status-critical);

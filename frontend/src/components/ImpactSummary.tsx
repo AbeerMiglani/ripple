@@ -138,7 +138,7 @@ export default function ImpactSummary() {
                 ? "var(--rp-ok)"
                 : "var(--rp-wave-2-strong)"
               : result.total_failed > 0
-              ? "var(--rp-wave-0)"
+              ? "var(--rp-wave-0-strong)"
               : undefined
           }
         />

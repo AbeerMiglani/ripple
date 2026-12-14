@@ -375,7 +375,7 @@ export default function MapView({ nodes, edges }: MapViewProps) {
         // `object.status` is a persisted column the engine never updates.
         const hasFailed = failedNodeIdsRef.current.has(object.id);
         const status = hasFailed ? "Failed" : titleCase(object.status);
-        const statusColor = hasFailed ? "var(--rp-wave-0)" : "var(--rp-ok)";
+        const statusColor = hasFailed ? "var(--rp-wave-0-strong)" : "var(--rp-ok)";
 
         const name = escapeHtml(object.display_name || object.name || "Unnamed Asset");
         const source = escapeHtml(object.name_source || object.data_source || "synthetic");

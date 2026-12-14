@@ -348,7 +348,7 @@ const ControlPanel: React.FC = () => {
             </button>
           </div>
           <p style={{ margin: "2px 0", fontSize: 12.5 }}>
-            Failed: <strong style={{ color: "var(--rp-wave-0)" }}>{result.total_failed}</strong> · Waves:{" "}
+            Failed: <strong style={{ color: "var(--rp-wave-0-strong)" }}>{result.total_failed}</strong> · Waves:{" "}
             <strong style={{ color: "var(--rp-accent)" }}>{result.waves.length}</strong>
           </p>
           <p style={{ margin: "2px 0", fontSize: 12.5, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>

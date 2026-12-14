@@ -313,7 +313,7 @@ export default function RecommendationPanel() {
     >
       {isLoading && <div style={{ color: "var(--rp-mute)", fontSize: 13 }}>Loading recommendations…</div>}
       {isError && (
-        <div style={{ color: "var(--rp-wave-0)", fontSize: 13 }}>
+        <div style={{ color: "var(--rp-wave-0-strong)", fontSize: 13 }}>
           Failed to load recommendations{error instanceof Error ? `: ${error.message}` : "."}
         </div>
       )}
@@ -649,7 +649,7 @@ export default function RecommendationPanel() {
                         </button>
                       </div>
                       {applyErrors.get(key) && (
-                        <div role="alert" style={{ fontSize: 11, color: "var(--rp-wave-0)" }}>⚠ {applyErrors.get(key)}</div>
+                        <div role="alert" style={{ fontSize: 11, color: "var(--rp-wave-0-strong)" }}>⚠ {applyErrors.get(key)}</div>
                       )}
                     </div>
                   );

@@ -151,7 +151,7 @@ export default function ExplainPanel() {
                 marginLeft: "auto",
                 fontSize: "var(--rp-text-sm)",
                 fontWeight: 600,
-                color: offline ? "var(--rp-wave-0)" : "var(--rp-ok)",
+                color: offline ? "var(--rp-wave-0-strong)" : "var(--rp-ok)",
               }}
             >
               {offline ? "Failed" : "Operational"}

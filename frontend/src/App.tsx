@@ -32,7 +32,7 @@ interface LogEntry {
 const TONE_COLOR: Record<LogEntry["tone"], string> = {
   ok: "var(--rp-ok)",
   warn: "var(--rp-wave-2)",
-  err: "var(--rp-wave-0)",
+  err: "var(--rp-wave-0-strong)",
   info: "var(--rp-accent)",
 };
 const TONE_ICON: Record<LogEntry["tone"], string> = { ok: "✓", warn: "!", err: "✕", info: "·" };
@@ -167,9 +167,9 @@ const App: React.FC = () => {
 
   const badge = useMemo(() => {
     if (isRunning) return { text: "Running", color: "var(--rp-accent)" };
-    if (runError) return { text: "Run failed", color: "var(--rp-wave-0)" };
+    if (runError) return { text: "Run failed", color: "var(--rp-wave-0-strong)" };
     if (!result) return { text: "No scenario", color: "var(--rp-mute)" };
-    if (result.status === "failed") return { text: "Run failed", color: "var(--rp-wave-0)" };
+    if (result.status === "failed") return { text: "Run failed", color: "var(--rp-wave-0-strong)" };
     if (result.cascade_stabilized === false) return { text: "Truncated · guardrail", color: "var(--rp-wave-2)" };
     return { text: "Cascade recorded", color: "var(--rp-ok)" };
   }, [isRunning, runError, result]);
