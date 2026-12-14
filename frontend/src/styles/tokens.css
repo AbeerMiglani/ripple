@@ -44,9 +44,10 @@
   --rp-map-link-idle: #cbd2da;
   --rp-map-node: #6b7280;
   --rp-focus-ring: #2563eb;
-  /* text-tertiary and the status colours are a little darker than the Figma
-     values (#6b7280, #dc2626, #15803d, #0f766e), so that small text in them
-     keeps 4.5:1 also on the grey and tinted backgrounds. */
+  /* text-tertiary and the Light status colours are a little darker than the
+     usual palette steps (#6b7280, #dc2626, #15803d, #0f766e), so that small
+     text in them keeps 4.5:1 also on the grey and tinted backgrounds. The
+     Figma variables have the same values. */
 
   /* Cascade waves, numbered from 0 like the backend's wave index. Figma's
      wave-1, wave-2 and wave-3 are --rp-wave-0, -1 and -2 here. */
