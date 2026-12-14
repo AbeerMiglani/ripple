@@ -444,7 +444,7 @@ export default function RecommendationPanel() {
                   <div style={{ background: "var(--rp-surface-3)", padding: "8px 9px", fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: 15, fontVariantNumeric: "tabular-nums" }}>
                     {activeBaseline.total_failed}
                   </div>
-                  <div style={{ background: "var(--rp-surface-3)", padding: "8px 9px", fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: 15, fontVariantNumeric: "tabular-nums", color: "var(--rp-wave-2)" }}>
+                  <div style={{ background: "var(--rp-surface-3)", padding: "8px 9px", fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: 15, fontVariantNumeric: "tabular-nums", color: "var(--rp-wave-2-strong)" }}>
                     {projectedFailed}
                   </div>
                   <div
@@ -466,7 +466,7 @@ export default function RecommendationPanel() {
                   <div style={{ background: "var(--rp-surface-3)", padding: "8px 9px", fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: 15, fontVariantNumeric: "tabular-nums" }}>
                     {baselinePop.toLocaleString()}
                   </div>
-                  <div style={{ background: "var(--rp-surface-3)", padding: "8px 9px", fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: 15, fontVariantNumeric: "tabular-nums", color: "var(--rp-wave-2)" }}>
+                  <div style={{ background: "var(--rp-surface-3)", padding: "8px 9px", fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: 15, fontVariantNumeric: "tabular-nums", color: "var(--rp-wave-2-strong)" }}>
                     {projectedPop.toLocaleString()}
                   </div>
                   <div
@@ -490,7 +490,7 @@ export default function RecommendationPanel() {
                     spare, and tracks whether the rerun has actually happened. */}
                 <div style={{ fontSize: 10.5, color: "var(--rp-faint)", lineHeight: 1.5 }}>
                   <strong style={{ color: "var(--rp-mute)", fontWeight: 600 }}>Baseline</strong> simulated ·{" "}
-                  <strong style={{ color: "var(--rp-wave-2)", fontWeight: 600 }}>Proposed</strong> estimated ·{" "}
+                  <strong style={{ color: "var(--rp-wave-2-strong)", fontWeight: 600 }}>Proposed</strong> estimated ·{" "}
                   <strong style={{ color: verified ? "var(--rp-teal-bright)" : "var(--rp-mute)", fontWeight: 600 }}>Verified</strong>{" "}
                   {verified ? "measured by rerun" : "pending — not yet rerun"}
                 </div>
@@ -592,7 +592,7 @@ export default function RecommendationPanel() {
                 )}
 
                 {outcome.newlyAffected.length > 0 && (
-                  <span style={{ fontSize: 11.5, color: "var(--rp-wave-2)" }}>
+                  <span style={{ fontSize: 11.5, color: "var(--rp-wave-2-strong)" }}>
                     {outcome.newlyAffected.length} asset{outcome.newlyAffected.length === 1 ? "" : "s"} failed that
                     had not before:{" "}
                     {outcome.newlyAffected

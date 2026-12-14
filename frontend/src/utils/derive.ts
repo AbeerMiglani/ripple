@@ -81,7 +81,7 @@ export function buildExplanation(params: {
 
   entries.push({
     category: "Derived impact",
-    color: "var(--rp-wave-2)",
+    color: "var(--rp-wave-2-strong)",
     field: "critical services · efficiency",
     text: critical > 0
       ? `${critical} critical service${critical === 1 ? " is" : "s are"} offline in this result.${

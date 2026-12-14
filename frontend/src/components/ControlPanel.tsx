@@ -353,7 +353,7 @@ const ControlPanel: React.FC = () => {
           </p>
           <p style={{ margin: "2px 0", fontSize: 12.5, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
             People affected:{" "}
-            <strong style={{ color: "var(--rp-wave-2)" }}>
+            <strong style={{ color: "var(--rp-wave-2-strong)" }}>
               {(result.deduplicated_population_affected ?? comparablePopulation(result)).toLocaleString()}
             </strong>
             {result.has_unresolved_overlap && (

@@ -85,7 +85,7 @@ const CriticalityPanel: React.FC = () => {
                   <span style={{ fontSize: 9, padding: "1px 4px", background: "var(--rp-surface-2)", color: "var(--rp-mute)", flexShrink: 0 }}>{nameSource}</span>
                   <span style={{ fontSize: 9, padding: "1px 4px", background: "var(--rp-divider)", color: "var(--rp-accent)", flexShrink: 0 }}>{dataQuality}</span>
                 </div>
-                <span style={{ color: "var(--rp-wave-2)", fontWeight: "bold", flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>{s.score.toFixed(3)}</span>
+                <span style={{ color: "var(--rp-wave-2-strong)", fontWeight: "bold", flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>{s.score.toFixed(3)}</span>
               </div>
             </div>
           );

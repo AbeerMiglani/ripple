@@ -12,6 +12,10 @@ import Section from "./shared/Section";
 import { useNodeLookup } from "../hooks/useNodeLookup";
 
 const WAVE_COLORS = ["var(--rp-wave-0)", "var(--rp-wave-1)", "var(--rp-wave-2)"];
+// The "W1" and "W2" labels are text, and the orange wave colours are too light
+// for text in the light theme, so the labels use the darker shades. The red of
+// W0 is dark enough for text this large. The bars keep the wave colours.
+const WAVE_TEXT_COLORS = ["var(--rp-wave-0)", "var(--rp-wave-1-strong)", "var(--rp-wave-2-strong)"];
 
 export default function WaveBreakdown() {
   const result = useSimulationStore((s) => s.result);
@@ -45,6 +49,7 @@ export default function WaveBreakdown() {
       <div style={{ display: "flex", flexDirection: "column", gap: 1, background: "var(--rp-divider)" }}>
         {result.waves.map((w, i) => {
           const color = WAVE_COLORS[Math.min(i, 2)];
+          const textColor = WAVE_TEXT_COLORS[Math.min(i, 2)];
           const open = currentWave === i;
           // Marginal: what newly failed in THIS wave. Cumulative: the running
           // total. Showing only one of them left the reader unable to tell a
@@ -72,7 +77,7 @@ export default function WaveBreakdown() {
                 width: "100%",
               }}
             >
-              <span style={{ fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: 22, lineHeight: 1, color, fontVariantNumeric: "tabular-nums", minWidth: 20 }}>
+              <span style={{ fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: 22, lineHeight: 1, color: textColor, fontVariantNumeric: "tabular-nums", minWidth: 20 }}>
                 W{i}
               </span>
               <span style={{ display: "flex", flexDirection: "column", gap: 3, flex: 1, minWidth: 0 }}>
@@ -101,7 +106,7 @@ export default function WaveBreakdown() {
           );
         })}
         {result.cascade_stabilized === false && (
-          <div style={{ padding: "7px 10px", background: "var(--rp-surface-3)", fontSize: 10.5, color: "var(--rp-wave-2)" }}>
+          <div style={{ padding: "7px 10px", background: "var(--rp-surface-3)", fontSize: 10.5, color: "var(--rp-wave-2-strong)" }}>
             Cascade was still spreading when the wave guardrail was reached — collapsed here as truncated.
           </div>
         )}

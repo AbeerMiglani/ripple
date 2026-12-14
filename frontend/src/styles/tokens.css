@@ -51,9 +51,11 @@
   --rp-wave-2: #d97706;
   /* Darker wave shades for small text on a light surface, and for a filled
      chip with --rp-text-on-accent on it: the wave colours above are too
-     light for either (3.2:1 and 3.8:1 against white). */
+     light for either (3.2:1 and 3.8:1 against white). The shades keep
+     4.5:1 on the grey hover row and the warn tint as well. */
   --rp-wave-0-strong: #b91c1c;
-  --rp-wave-2-strong: #b45309;
+  --rp-wave-1-strong: #b43c0b;
+  --rp-wave-2-strong: #a84d08;
   --rp-status-critical: #dc2626;
   --rp-status-ok: #15803d;
   --rp-status-info: #2563eb;
@@ -90,7 +92,7 @@
   --rp-teal-bright: var(--rp-status-saved);
   --rp-ok: var(--rp-status-ok);
   --rp-error-soft: var(--rp-status-critical);
-  --rp-warn-soft: var(--rp-wave-2);
+  --rp-warn-soft: var(--rp-wave-2-strong);
   --rp-mute: var(--rp-text-tertiary);
   --rp-dim: var(--rp-text-tertiary);
   --rp-faint: var(--rp-text-tertiary);
@@ -150,6 +152,7 @@
 
   --rp-wave-2: #f59e0b;
   --rp-wave-0-strong: var(--rp-wave-0);
+  --rp-wave-1-strong: var(--rp-wave-1);
   --rp-wave-2-strong: var(--rp-wave-2);
   --rp-status-critical: #f87171;
   --rp-status-ok: #4ade80;
