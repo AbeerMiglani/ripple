@@ -312,8 +312,15 @@ const App: React.FC = () => {
             </div>
             <div className="rp-map-stage">
               {/* The map stays mounted under the graph, so switching back keeps
-                  its camera. The graph loads only when it is first opened. */}
-              <MapView nodes={topology.nodes} edges={topology.edges} />
+                  its camera. The graph loads only when it is first opened.
+                  While the graph covers it, the map is inert: its controls
+                  leave the tab order and the accessibility tree. */}
+              <div
+                style={{ display: "contents" }}
+                {...(mainView === "graph" ? { inert: "", "aria-hidden": true } : {})}
+              >
+                <MapView nodes={topology.nodes} edges={topology.edges} />
+              </div>
               {mainView === "graph" && (
                 <div style={{ position: "absolute", inset: 0, zIndex: 5, background: "var(--rp-bg-surface)" }}>
                   <PaneErrorBoundary what="topology graph" resetKey={networkId}>

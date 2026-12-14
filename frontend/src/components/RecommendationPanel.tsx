@@ -90,6 +90,15 @@ function interventionOutcome(baseline: SimulationResult, scenario: SimulationRes
 /** The top-ranked candidate plus this many minus one alternatives. */
 const PANEL_LIMIT = 5;
 
+/**
+ * The count under "Failures prevented": "2", not "−2", which read as a double
+ * negative there. A negative value (the change caused more failures) keeps
+ * its sign.
+ */
+function preventedLabel(n: number): string {
+  return n < 0 ? `−${-n}` : String(n);
+}
+
 /** "−3" for a reduction, "0" for none: never the "−0" the card used to show. */
 function reductionLabel(n: number): string {
   if (n > 0) return `−${n}`;
@@ -378,7 +387,7 @@ export default function RecommendationPanel() {
               <div style={{ padding: "9px 10px", background: "var(--rp-surface-3)", display: "flex", flexDirection: "column", gap: 2 }}>
                 <span style={{ fontSize: 10, color: "var(--rp-mute)" }}>Failures prevented</span>
                 <span style={{ fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: 24, color: "var(--rp-teal-bright)", fontVariantNumeric: "tabular-nums" }}>
-                  {reductionLabel(activeRec.failures_prevented)}
+                  {preventedLabel(activeRec.failures_prevented)}
                 </span>
                 <ProvenanceTag kind={verified ? "verified" : "derived"} label={verified ? undefined : "Projected"} />
               </div>
@@ -429,7 +438,7 @@ export default function RecommendationPanel() {
                   </div>
                   <div
                     style={{
-                      background: verified ? "var(--rp-tint-ok)" : "var(--rp-surface-2)",
+                      background: verified ? "linear-gradient(var(--rp-tint-ok), var(--rp-tint-ok)), var(--rp-surface-2)" : "var(--rp-surface-2)",
                       padding: "7px 9px",
                       minWidth: 0,
                       borderLeft: `1px solid ${verified ? "var(--rp-tint-ok-border)" : "var(--rp-divider)"}`,
@@ -449,7 +458,7 @@ export default function RecommendationPanel() {
                   </div>
                   <div
                     style={{
-                      background: verified ? "var(--rp-tint-ok)" : "var(--rp-surface-3)",
+                      background: verified ? "linear-gradient(var(--rp-tint-ok), var(--rp-tint-ok)), var(--rp-surface-3)" : "var(--rp-surface-3)",
                       padding: "8px 9px",
                       fontFamily: "var(--rp-font-heading)",
                       fontWeight: 600,
@@ -471,7 +480,7 @@ export default function RecommendationPanel() {
                   </div>
                   <div
                     style={{
-                      background: verified ? "var(--rp-tint-ok)" : "var(--rp-surface-3)",
+                      background: verified ? "linear-gradient(var(--rp-tint-ok), var(--rp-tint-ok)), var(--rp-surface-3)" : "var(--rp-surface-3)",
                       padding: "8px 9px",
                       fontFamily: "var(--rp-font-heading)",
                       fontWeight: 600,

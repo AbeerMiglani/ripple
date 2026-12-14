@@ -387,7 +387,7 @@ export default function MapView({ nodes, edges }: MapViewProps) {
               <div style="font-family: var(--rp-font-heading); font-weight: 600; font-size: var(--rp-text-lg); color: var(--rp-text); margin-bottom: 3px;">${name}</div>
               <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
                 <span style="display: inline-block; width: 8px; height: 8px; background-color: rgb(${color.join(",")});"></span>
-                <span style="color: var(--rp-mute); font-size: var(--rp-text-sm); font-weight: 600; letter-spacing: 0.05em;">${escapeHtml(typeLabel)}</span>
+                <span style="color: var(--rp-mute); font-size: var(--rp-text-sm); font-weight: 600;">${escapeHtml(typeLabel)}</span>
                 <span style="color: ${statusColor}; font-size: var(--rp-text-sm); font-weight: 600; margin-left: auto;">${status}</span>
               </div>
               ${

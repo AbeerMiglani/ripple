@@ -1,8 +1,8 @@
 /**
  * Zustand store for UI state.
  *
- * Manages node selection (shared between MapView and GraphView)
- * and panel visibility.
+ * Manages node selection (shared between MapView and GraphView), the colour
+ * theme and the main view (map or graph).
  */
 
 import { create } from "zustand";

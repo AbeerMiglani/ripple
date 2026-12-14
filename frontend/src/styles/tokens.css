@@ -1,7 +1,8 @@
 /**
  * Ripple design tokens — design D, "Overview dashboard".
  *
- * Light by default, dark as an option (<html data-theme="dark">). Calm
+ * Light and dark themes (<html data-theme>): the app starts from the OS
+ * preference, and the header switch overrides it for the session. Calm
  * neutral surfaces, rounded cards, sentence-case labels and one dark accent.
  * Colour is kept for meaning: the cascade waves and the status colours.
  *
@@ -506,10 +507,17 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  /* The impact card above the map grows after a run and more with the
+     diagnostics open. On a short screen the column scrolls, so the map keeps
+     a usable height and nothing is cut off. */
+  overflow-y: auto;
+}
+.rp-map-col > .rp-card:not(.rp-map-card) {
+  flex: none;
 }
 .rp-map-card {
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 auto;
+  min-height: 320px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -550,6 +558,9 @@
     flex-direction: column;
     overflow: visible;
     padding: 12px;
+  }
+  .rp-map-col {
+    overflow: visible;
   }
   .rp-map-card {
     flex: none;

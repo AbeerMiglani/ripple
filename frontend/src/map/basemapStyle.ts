@@ -36,7 +36,7 @@ export const BASEMAP_FLAVOR = "dark";
 /** The colour theme of the map's own layers: land, water, roads, labels. */
 export type BasemapTheme = "light" | "dark";
 
-/** Design D is light by default; dark is an option. */
+/** The fallback when no theme is passed. The app passes its own theme, which starts from the OS preference. */
 export const DEFAULT_BASEMAP_THEME: BasemapTheme = "light";
 
 const ATTRIBUTION =
