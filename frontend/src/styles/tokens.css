@@ -49,6 +49,10 @@
   --rp-wave-0: #ef4444;
   --rp-wave-1: #f97316;
   --rp-wave-2: #d97706;
+  /* Darker wave fills for a filled chip with --rp-text-on-accent on it:
+     the wave colours above are too light for white text (3.2:1 and 3.8:1). */
+  --rp-wave-0-strong: #b91c1c;
+  --rp-wave-2-strong: #b45309;
   --rp-status-critical: #dc2626;
   --rp-status-ok: #15803d;
   --rp-status-info: #2563eb;
@@ -144,6 +148,8 @@
   --rp-focus-ring: #60a5fa;
 
   --rp-wave-2: #f59e0b;
+  --rp-wave-0-strong: var(--rp-wave-0);
+  --rp-wave-2-strong: var(--rp-wave-2);
   --rp-status-critical: #f87171;
   --rp-status-ok: #4ade80;
   --rp-status-info: #60a5fa;

@@ -226,6 +226,14 @@ export default function DemoBar() {
                 : beat.kind === "peak"
                 ? "var(--rp-wave-2)"
                 : "var(--rp-wave-0)";
+            // The current chip is filled. Its fill must hold white text in
+            // Light, so the wave beats use the darker "-strong" shades.
+            const fill =
+              beat.kind === "recovery"
+                ? "var(--rp-ok)"
+                : beat.kind === "peak"
+                ? "var(--rp-wave-2-strong)"
+                : "var(--rp-wave-0-strong)";
             return (
               <button
                 key={i}
@@ -240,9 +248,9 @@ export default function DemoBar() {
                   fontVariantNumeric: "tabular-nums",
                   cursor: locked ? "not-allowed" : "pointer",
                   opacity: locked ? 0.4 : 1,
-                  background: isCurrent ? tint : "var(--rp-bg-surface)",
+                  background: isCurrent ? fill : "var(--rp-bg-surface)",
                   color: isCurrent ? "var(--rp-text-on-accent)" : isMilestone && !locked ? tint : "var(--rp-mute)",
-                  border: `1px solid ${isCurrent || (isMilestone && !locked) ? tint : "var(--rp-divider)"}`,
+                  border: `1px solid ${isCurrent ? fill : isMilestone && !locked ? tint : "var(--rp-divider)"}`,
                   fontWeight: isCurrent || isMilestone ? 600 : 400,
                   fontFamily: "var(--rp-font-body)",
                 }}
