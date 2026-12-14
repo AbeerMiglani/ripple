@@ -29,9 +29,20 @@
         was set in a face the design system never chose.
       */
       body {
-        background: #f6f7f9;
         font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       }
+      /*
+        The page background before and around the app: --rp-bg-canvas of each
+        theme in src/styles/tokens.css. The CSP allows no inline script, so
+        the first paint follows the OS preference with a media query; once the
+        app sets <html data-theme>, that wins.
+      */
+      body { background: #f6f7f9; }
+      @media (prefers-color-scheme: dark) {
+        body { background: #0b0d12; }
+      }
+      :root[data-theme="light"] body { background: #f6f7f9; }
+      :root[data-theme="dark"] body { background: #0b0d12; }
     </style>
   </head>
   <body>

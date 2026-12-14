@@ -15,7 +15,7 @@ import PaneErrorBoundary from "./components/shared/PaneErrorBoundary";
 import { UI_FLAGS } from "./config/uiFlags";
 import { useDemoStore } from "./demo/demoStore";
 import { useNetworks, useNetworkTopology } from "./api/hooks";
-import { useUIStore } from "./stores/uiStore";
+import { useUIStore, watchSystemTheme } from "./stores/uiStore";
 import { useSimulationStore } from "./stores/simulationStore";
 
 // Cytoscape is about a fifth of the bundle and the map is the default view,
@@ -143,10 +143,9 @@ const App: React.FC = () => {
   const mainView = useUIStore((s) => s.mainView);
   const setMainView = useUIStore((s) => s.setMainView);
 
-  // The theme lives on <html> so that portals and MapLibre popups follow it.
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
+  // The store keeps <html data-theme> in step with `theme`. Until the user
+  // picks a theme, follow the OS preference when it changes.
+  useEffect(() => watchSystemTheme(useUIStore.getState().setSystemTheme), []);
 
   useEffect(() => {
     if (networks && networks.length > 0 && !networkId) {
