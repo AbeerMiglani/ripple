@@ -9,6 +9,92 @@ interface GraphViewProps {
   edges: InfraEdge[];
 }
 
+/**
+ * Cytoscape draws on a canvas and cannot read CSS variables, so the theme's
+ * colours are read from the document when the style is built. Called again
+ * when the theme changes.
+ */
+function token(name: string, fallback: string): string {
+  if (typeof document === "undefined") return fallback;
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return v || fallback;
+}
+
+function graphStyle(): cytoscape.StylesheetJson {
+  return [
+    {
+      selector: "node",
+      style: {
+        label: "data(label)",
+        "background-color": "data(color)",
+        width: 24,
+        height: 24,
+        "font-size": 9,
+        "font-family": "Plus Jakarta Sans, Inter, sans-serif",
+        color: token("--rp-text-secondary", "#4b5563"),
+        "text-valign": "bottom",
+        "text-margin-y": 4,
+      },
+    },
+    {
+      selector: "edge",
+      style: {
+        width: 1.5,
+        "line-color": token("--rp-map-link-idle", "#cbd2da"),
+        "target-arrow-color": token("--rp-map-link-idle", "#cbd2da"),
+        "target-arrow-shape": "triangle",
+        "curve-style": "bezier",
+      },
+    },
+    {
+      selector: ".failed",
+      style: {
+        "background-color": token("--rp-wave-0", "#ef4444"),
+        "border-width": 2,
+        "border-color": token("--rp-status-critical", "#dc2626"),
+      },
+    },
+    {
+      // Brought back during a demo's recovery phase.
+      selector: ".restored",
+      style: {
+        "background-color": token("--rp-status-ok", "#15803d"),
+        "border-width": 2,
+        "border-color": token("--rp-bg-surface", "#ffffff"),
+      },
+    },
+    {
+      // Kept online by an applied intervention.
+      selector: ".saved",
+      style: {
+        "border-width": 3,
+        "border-color": token("--rp-status-saved", "#0f766e"),
+      },
+    },
+    {
+      selector: ".selected",
+      style: {
+        "border-width": 3,
+        "border-color": token("--rp-status-info", "#2563eb"),
+      },
+    },
+    {
+      selector: ".redundancy",
+      style: {
+        "border-width": 3,
+        "border-color": token("--rp-status-saved", "#0f766e"),
+      },
+    },
+    {
+      selector: ".hovered",
+      style: {
+        "border-width": 2,
+        "border-color": token("--rp-wave-2", "#d97706"),
+      },
+    },
+  ];
+}
+
 export default function GraphView({ nodes, edges }: GraphViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const cyRef = useRef<cytoscape.Core | null>(null);
@@ -30,77 +116,7 @@ export default function GraphView({ nodes, edges }: GraphViewProps) {
     cyRef.current = cytoscape({
       container: containerRef.current,
       elements: [],
-      style: [
-        {
-          selector: "node",
-          style: {
-            label: "data(label)",
-            "background-color": "data(color)",
-            width: 24,
-            height: 24,
-            "font-size": 8,
-            color: "#e6edf3",
-            "text-valign": "bottom",
-            "text-margin-y": 4,
-          },
-        },
-        {
-          selector: "edge",
-          style: {
-            width: 2,
-            "line-color": "#4a5c70",
-            "target-arrow-color": "#4a5c70",
-            "target-arrow-shape": "triangle",
-            "curve-style": "bezier",
-          },
-        },
-        {
-          selector: ".failed",
-          style: {
-            "background-color": "#f04438",
-            "border-width": 2,
-            "border-color": "#7f1d1d",
-          },
-        },
-        {
-          // Brought back during a demo's recovery phase.
-          selector: ".restored",
-          style: {
-            "background-color": "#4fae83", // --rp-ok
-            "border-width": 2,
-            "border-color": "#d6f5e4",
-          },
-        },
-        {
-          // Kept online by an applied intervention.
-          selector: ".saved",
-          style: {
-            "border-width": 3,
-            "border-color": "#7fd0a8", // --rp-teal-bright
-          },
-        },
-        {
-          selector: ".selected",
-          style: {
-            "border-width": 3,
-            "border-color": "#94bce3", // --rp-accent
-          },
-        },
-        {
-          selector: ".redundancy",
-          style: {
-            "border-width": 3,
-            "border-color": "#5cb2a6", // --rp-teal
-          },
-        },
-        {
-          selector: ".hovered",
-          style: {
-            "border-width": 2,
-            "border-color": "#e3a33f", // --rp-wave-2
-          },
-        },
-      ],
+      style: graphStyle(),
       layout: { name: "concentric" },
     });
 
@@ -144,6 +160,12 @@ export default function GraphView({ nodes, edges }: GraphViewProps) {
       cyRef.current = null;
     };
   }, [toggleNodeSelection, setHoveredNode]);
+
+  // Follow the colour theme.
+  const theme = useUIStore((s) => s.theme);
+  useEffect(() => {
+    cyRef.current?.style(graphStyle());
+  }, [theme]);
 
   // Update elements when topology changes
   useEffect(() => {
@@ -194,5 +216,5 @@ export default function GraphView({ nodes, edges }: GraphViewProps) {
     });
   }, [nodes, edges, selectedNodeIds, hoveredNodeId, failedNodeIds, restoredNodeIds, savedNodeIds, mode, redundancyNodes]);
 
-  return <div ref={containerRef} style={{ width: "100%", height: "100%", background: "var(--rp-bg)" }} />;
+  return <div ref={containerRef} style={{ width: "100%", height: "100%", background: "var(--rp-bg-surface)" }} />;
 }

@@ -21,10 +21,10 @@ const CriticalityPanel: React.FC = () => {
 
   const metricToggle = (
     <div style={{ display: "flex", gap: 4 }}>
-      <button className="rp-btn" style={{ fontSize: 10, padding: "2px 7px", background: metric === "betweenness" ? "var(--rp-accent)" : "var(--rp-surface-3)", color: metric === "betweenness" ? "#0b0f14" : "var(--rp-mute)", borderColor: metric === "betweenness" ? "var(--rp-accent)" : "var(--rp-divider)" }} onClick={() => setMetric("betweenness")} title="Betweenness centrality — shortest-path bottlenecks">
+      <button className="rp-btn" style={{ fontSize: 10, padding: "2px 7px", background: metric === "betweenness" ? "var(--rp-accent)" : "var(--rp-surface-3)", color: metric === "betweenness" ? "var(--rp-text-on-accent)" : "var(--rp-mute)", borderColor: metric === "betweenness" ? "var(--rp-accent)" : "var(--rp-divider)" }} onClick={() => setMetric("betweenness")} title="Betweenness centrality — shortest-path bottlenecks">
         Betweenness
       </button>
-      <button className="rp-btn" style={{ fontSize: 10, padding: "2px 7px", background: metric === "pagerank" ? "var(--rp-accent)" : "var(--rp-surface-3)", color: metric === "pagerank" ? "#0b0f14" : "var(--rp-mute)", borderColor: metric === "pagerank" ? "var(--rp-accent)" : "var(--rp-divider)" }} onClick={() => setMetric("pagerank")} title="PageRank — recursive connectivity">
+      <button className="rp-btn" style={{ fontSize: 10, padding: "2px 7px", background: metric === "pagerank" ? "var(--rp-accent)" : "var(--rp-surface-3)", color: metric === "pagerank" ? "var(--rp-text-on-accent)" : "var(--rp-mute)", borderColor: metric === "pagerank" ? "var(--rp-accent)" : "var(--rp-divider)" }} onClick={() => setMetric("pagerank")} title="PageRank — recursive connectivity">
         PageRank
       </button>
     </div>
@@ -67,7 +67,7 @@ const CriticalityPanel: React.FC = () => {
               onMouseLeave={() => hoverNode(null)}
               title={`${resolvedName} (${s.node_id}) | Source: ${nameSource} | Quality: ${dataQuality}`}
               style={{
-                background: isSelected ? "rgba(148,188,227,.14)" : "var(--rp-surface-3)",
+                background: isSelected ? "var(--rp-divider)" : "var(--rp-surface-3)",
                 border: isSelected ? "1px solid var(--rp-accent)" : "1px solid transparent",
                 padding: "6px 8px",
                 cursor: "pointer",
@@ -83,9 +83,9 @@ const CriticalityPanel: React.FC = () => {
                     #{i + 1} {resolvedName}
                   </span>
                   <span style={{ fontSize: 9, padding: "1px 4px", background: "var(--rp-surface-2)", color: "var(--rp-mute)", flexShrink: 0 }}>{nameSource}</span>
-                  <span style={{ fontSize: 9, padding: "1px 4px", background: "rgba(148,188,227,.15)", color: "var(--rp-accent)", flexShrink: 0 }}>{dataQuality}</span>
+                  <span style={{ fontSize: 9, padding: "1px 4px", background: "var(--rp-surface-2)", color: "var(--rp-accent)", flexShrink: 0 }}>{dataQuality}</span>
                 </div>
-                <span style={{ color: "var(--rp-wave-2)", fontWeight: "bold", flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>{s.score.toFixed(3)}</span>
+                <span style={{ color: "var(--rp-wave-2-strong)", fontWeight: "bold", flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>{s.score.toFixed(3)}</span>
               </div>
             </div>
           );

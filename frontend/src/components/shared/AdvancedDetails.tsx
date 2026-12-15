@@ -65,7 +65,7 @@ export default function AdvancedDetails({
         >
           <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.6" fill="none" />
         </svg>
-        <span style={{ textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 600 }}>
+        <span style={{ fontWeight: 600 }}>
           {label}
         </span>
         {hint && !open && (

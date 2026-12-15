@@ -12,6 +12,10 @@ import Section from "./shared/Section";
 import { useNodeLookup } from "../hooks/useNodeLookup";
 
 const WAVE_COLORS = ["var(--rp-wave-0)", "var(--rp-wave-1)", "var(--rp-wave-2)"];
+// The "W0", "W1" and "W2" labels are text, and the wave colours are too light
+// for text in the light theme, so the labels use the darker shades. The bars
+// keep the wave colours.
+const WAVE_TEXT_COLORS = ["var(--rp-wave-0-strong)", "var(--rp-wave-1-strong)", "var(--rp-wave-2-strong)"];
 
 export default function WaveBreakdown() {
   const result = useSimulationStore((s) => s.result);
@@ -42,9 +46,10 @@ export default function WaveBreakdown() {
 
   return (
     <Section title="Cascade waves" state={state}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 1, background: "rgba(148,188,227,.12)" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 1, background: "var(--rp-divider)" }}>
         {result.waves.map((w, i) => {
           const color = WAVE_COLORS[Math.min(i, 2)];
+          const textColor = WAVE_TEXT_COLORS[Math.min(i, 2)];
           const open = currentWave === i;
           // Marginal: what newly failed in THIS wave. Cumulative: the running
           // total. Showing only one of them left the reader unable to tell a
@@ -64,7 +69,7 @@ export default function WaveBreakdown() {
                 alignItems: "flex-start",
                 gap: 11,
                 padding: "10px 11px",
-                background: open ? "#1a2330" : "var(--rp-surface-3)",
+                background: open ? "var(--rp-bg-hover)" : "var(--rp-surface-3)",
                 border: "none",
                 borderLeft: `3px solid ${color}`,
                 cursor: "pointer",
@@ -72,7 +77,7 @@ export default function WaveBreakdown() {
                 width: "100%",
               }}
             >
-              <span style={{ fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: 22, lineHeight: 1, color, fontVariantNumeric: "tabular-nums", minWidth: 20 }}>
+              <span style={{ fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: 22, lineHeight: 1, color: textColor, fontVariantNumeric: "tabular-nums", minWidth: 20 }}>
                 W{i}
               </span>
               <span style={{ display: "flex", flexDirection: "column", gap: 3, flex: 1, minWidth: 0 }}>
@@ -89,7 +94,7 @@ export default function WaveBreakdown() {
                     {names.map((n, j) => (
                       <span
                         key={j}
-                        style={{ fontSize: 10.5, padding: "2px 6px", background: "rgba(148,188,227,.1)", border: "1px solid var(--rp-divider)", color: "var(--rp-accent-soft)" }}
+                        style={{ fontSize: 10.5, padding: "2px 6px", background: "var(--rp-divider)", border: "1px solid var(--rp-divider)", color: "var(--rp-accent-soft)" }}
                       >
                         {n}
                       </span>
@@ -101,7 +106,7 @@ export default function WaveBreakdown() {
           );
         })}
         {result.cascade_stabilized === false && (
-          <div style={{ padding: "7px 10px", background: "var(--rp-surface-3)", fontSize: 10.5, color: "var(--rp-wave-2)" }}>
+          <div style={{ padding: "7px 10px", background: "var(--rp-surface-3)", fontSize: 10.5, color: "var(--rp-wave-2-strong)" }}>
             Cascade was still spreading when the wave guardrail was reached — collapsed here as truncated.
           </div>
         )}

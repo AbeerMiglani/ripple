@@ -102,7 +102,7 @@ export default function CascadeTimeline() {
         // wave has already landed — so the same strip becomes a restoration
         // meter instead of sitting at its maximum looking inert.
         <div
-          style={{ flex: 1, height: 8, background: "rgba(240,68,56,.25)", position: "relative", overflow: "hidden" }}
+          style={{ flex: 1, height: 8, background: "var(--rp-tint-critical-border)", position: "relative", overflow: "hidden" }}
           role="progressbar"
           aria-valuenow={restoredPercent}
           aria-valuemin={0}

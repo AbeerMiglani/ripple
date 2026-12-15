@@ -1,8 +1,8 @@
 /**
  * StatTile — one metric in the Impact Summary grid.
  *
- * Mirrors the mockup's blueprint-cornered stat card: label, big value,
- * a one-line sub-caption, and a provenance tag. `loading` renders the
+ * Design D's stat card: label, big value, a one-line caption, and a
+ * provenance tag. `loading` renders the
  * value as a shimmering placeholder instead of a number.
  */
 import React from "react";
@@ -26,23 +26,21 @@ export default function StatTile({
 }) {
   return (
     <div
-      className="rp-blueprint"
       style={{
-        padding: "10px 11px",
+        padding: "12px 14px",
         display: "flex",
         flexDirection: "column",
-        gap: 4,
-        background: "var(--rp-surface-3)",
+        gap: 6,
+        background: "var(--rp-bg-surface)",
+        border: "1px solid var(--rp-border-default)",
+        borderRadius: "var(--rp-radius-md)",
       }}
     >
-      <i className="rp-corner tl" />
-      <i className="rp-corner br" />
       <span
         style={{
-          fontSize: 10,
-          letterSpacing: "0.12em",
-          textTransform: "uppercase",
-          color: "var(--rp-mute)",
+          fontSize: 13,
+          fontWeight: 500,
+          color: "var(--rp-text-secondary)",
           lineHeight: 1.3,
         }}
       >
@@ -52,8 +50,8 @@ export default function StatTile({
         className={loading ? "rp-skel" : undefined}
         style={{
           fontFamily: "var(--rp-font-heading)",
-          fontWeight: 600,
-          fontSize: 27,
+          fontWeight: 700,
+          fontSize: 24,
           lineHeight: 1,
           fontVariantNumeric: "tabular-nums",
           color: color ?? "var(--rp-text)",
@@ -62,7 +60,7 @@ export default function StatTile({
         {loading ? "····" : value}
       </span>
       {sub && (
-        <span style={{ fontSize: 10.5, color: "var(--rp-mute)", lineHeight: 1.35 }}>{sub}</span>
+        <span style={{ fontSize: 12, color: "var(--rp-text-tertiary)", lineHeight: 1.35 }}>{sub}</span>
       )}
       <div style={{ marginTop: 1 }}>
         <ProvenanceTag kind={loading ? "muted" : provenance} label={loading ? "Computing" : undefined} />

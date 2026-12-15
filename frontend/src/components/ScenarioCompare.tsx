@@ -169,7 +169,7 @@ const ScenarioCompare: React.FC = () => {
       )}
 
       {isLoading && <p style={{ fontSize: 12, color: "var(--rp-mute)" }}>Loading comparison…</p>}
-      {error && <p style={{ color: "var(--rp-wave-0)", fontSize: 12 }}>{(error as Error).message}</p>}
+      {error && <p style={{ color: "var(--rp-wave-0-strong)", fontSize: 12 }}>{(error as Error).message}</p>}
 
       {data &&
         (() => {
@@ -184,14 +184,14 @@ const ScenarioCompare: React.FC = () => {
               <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
                 <span>
                   Failed assets:{" "}
-                  <strong style={{ color: failedDelta < 0 ? "var(--rp-teal-bright)" : failedDelta > 0 ? "var(--rp-wave-0)" : "var(--rp-text)" }}>
+                  <strong style={{ color: failedDelta < 0 ? "var(--rp-teal-bright)" : failedDelta > 0 ? "var(--rp-wave-0-strong)" : "var(--rp-text)" }}>
                     {failedDelta > 0 ? "+" : ""}
                     {failedDelta}
                   </strong>
                 </span>
                 <span>
                   Population:{" "}
-                  <strong style={{ color: popDelta < 0 ? "var(--rp-teal-bright)" : popDelta > 0 ? "var(--rp-wave-0)" : "var(--rp-text)" }}>
+                  <strong style={{ color: popDelta < 0 ? "var(--rp-teal-bright)" : popDelta > 0 ? "var(--rp-wave-0-strong)" : "var(--rp-text)" }}>
                     {popDelta > 0 ? "+" : ""}
                     {popDelta.toLocaleString()}
                   </strong>
@@ -212,7 +212,7 @@ const ScenarioCompare: React.FC = () => {
           <div style={{ flex: 1, padding: 10, background: "var(--rp-surface-3)", border: "1px solid var(--rp-divider)" }}>
             <h5 style={{ margin: "0 0 6px 0", color: "var(--rp-mute)", fontSize: 12 }}>Baseline</h5>
             <p style={{ margin: "3px 0", fontSize: 12 }}>
-              Failed: <strong style={{ color: "var(--rp-wave-0)" }}>{data.baseline_result.total_failed}</strong>
+              Failed: <strong style={{ color: "var(--rp-wave-0-strong)" }}>{data.baseline_result.total_failed}</strong>
             </p>
             <div style={{ margin: "3px 0", fontSize: 12, display: "flex", alignItems: "center", flexWrap: "wrap", gap: 4 }}>
               <span>
@@ -230,7 +230,7 @@ const ScenarioCompare: React.FC = () => {
               <p style={{ margin: "3px 0", fontSize: 12 }}>Final eff: {data.baseline_result.global_efficiency_after.toFixed(3)}</p>
             )}
           </div>
-          <div style={{ flex: 1, padding: 10, background: "rgba(79,174,131,.08)", border: "1px solid rgba(79,174,131,.35)" }}>
+          <div style={{ flex: 1, padding: 10, background: "var(--rp-tint-ok)", border: "1px solid var(--rp-tint-ok-border)" }}>
             <h5 style={{ margin: "0 0 6px 0", color: "var(--rp-teal-bright)", fontSize: 12 }}>What-if scenario</h5>
             <p style={{ margin: "3px 0", fontSize: 12 }}>
               Failed: <strong style={{ color: "var(--rp-teal-bright)" }}>{data.scenario_result.total_failed}</strong>

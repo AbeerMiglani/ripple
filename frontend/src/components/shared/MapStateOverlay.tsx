@@ -32,7 +32,7 @@ function Frame({
         inset: 0,
         display: "grid",
         placeItems: "center",
-        background: "rgba(11,15,20,.65)",
+        background: "var(--rp-scrim)",
         zIndex: 5,
         pointerEvents: passThrough ? "none" : undefined,
       }}
@@ -43,17 +43,13 @@ function Frame({
           pointerEvents: "auto",
           width: `min(${width}px, 88%)`,
           padding: 22,
-          background: bg ?? "rgba(15,20,25,.97)",
+          background: bg ?? "var(--rp-bg-surface)",
           borderColor,
           display: "flex",
           flexDirection: "column",
           gap: 12,
         }}
       >
-        <i className="rp-corner tl" />
-        <i className="rp-corner tr" />
-        <i className="rp-corner bl" />
-        <i className="rp-corner br" />
         {children}
       </div>
     </div>
@@ -96,7 +92,7 @@ export function LoadingMapState({ waveLabel, jobId }: { waveLabel?: string; jobI
           Running cascade simulation
         </span>
       </div>
-      <div style={{ height: 3, background: "rgba(148,188,227,.15)" }}>
+      <div style={{ height: 3, background: "var(--rp-divider)" }}>
         <div style={{ width: "62%", height: 3, background: "var(--rp-accent)" }} />
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--rp-mute)", fontVariantNumeric: "tabular-nums" }}>
@@ -112,7 +108,7 @@ export function LoadingMapState({ waveLabel, jobId }: { waveLabel?: string; jobI
 
 export function ErrorMapState({ message, onRetry }: { message?: string; onRetry?: () => void }) {
   return (
-    <Frame width={430} bg="rgba(21,14,14,.97)" borderColor="rgba(240,68,56,.45)">
+    <Frame width={430} bg="var(--rp-bg-surface)" borderColor="var(--rp-tint-critical-border)">
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <svg width={19} height={19} viewBox="0 0 24 24" fill="none" stroke="var(--rp-wave-0)" strokeWidth={1.6}>
           <path d="M10.3 3.9L2.4 17.1A2 2 0 004.1 20h15.8a2 2 0 001.7-2.9L13.7 3.9a2 2 0 00-3.4 0z" />
@@ -122,7 +118,7 @@ export function ErrorMapState({ message, onRetry }: { message?: string; onRetry?
           Simulation engine unreachable
         </span>
       </div>
-      <p style={{ margin: 0, fontSize: 12.5, color: "#d6b6b3", lineHeight: 1.55 }}>
+      <p style={{ margin: 0, fontSize: 12.5, color: "var(--rp-text-secondary)", lineHeight: 1.55 }}>
         {message ?? "The request to run this simulation failed. No partial cascade has been written — the last completed result is retained below."}
       </p>
       {onRetry && (

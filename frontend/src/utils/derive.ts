@@ -81,7 +81,7 @@ export function buildExplanation(params: {
 
   entries.push({
     category: "Derived impact",
-    color: "var(--rp-wave-2)",
+    color: "var(--rp-wave-2-strong)",
     field: "critical services · efficiency",
     text: critical > 0
       ? `${critical} critical service${critical === 1 ? " is" : "s are"} offline in this result.${
@@ -99,7 +99,7 @@ export function buildExplanation(params: {
   const uncapped = compPop(result);
   entries.push({
     category: "Estimated population",
-    color: "#c58fc4",
+    color: "var(--rp-status-derived)",
     field: "raw_population_affected",
     text: `${
       result.deduplicated_population_affected != null

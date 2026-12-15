@@ -230,22 +230,22 @@ export default function MapView({ nodes, edges }: MapViewProps) {
       },
       getFillColor: (d: InfraNode) => {
         if (failedNodeIds.has(d.id)) return [239, 68, 68, 255];
-        if (restoredNodeIds.has(d.id)) return [79, 174, 131, 255];
+        if (restoredNodeIds.has(d.id)) return [21, 128, 61, 255];
         if (mode === "add_redundancy") {
           if (redundancyNodes.includes(d.id)) return [16, 185, 129, 255]; // Emerald
         } else {
-          if (selectedNodeIds.has(d.id)) return [56, 189, 248, 255];
+          if (selectedNodeIds.has(d.id)) return [37, 99, 235, 255];
         }
-        if (d.id === hoveredNodeId) return [250, 204, 21, 255];
+        if (d.id === hoveredNodeId) return [217, 119, 6, 255];
         return NODE_COLORS[d.node_type] || [148, 163, 184, 255];
       },
       getLineColor: (d: InfraNode) => {
         if (mode === "add_redundancy" && redundancyNodes.includes(d.id)) return [255, 255, 255, 255];
         if (mode === "default" && selectedNodeIds.has(d.id)) return [255, 255, 255, 255];
         if (failedNodeIds.has(d.id)) return [127, 29, 29, 255];
-        if (savedNodeIds.has(d.id)) return [127, 208, 168, 255];
-        if (restoredNodeIds.has(d.id)) return [214, 245, 228, 255];
-        return [0, 0, 0, 100];
+        if (savedNodeIds.has(d.id)) return [15, 118, 110, 255];
+        if (restoredNodeIds.has(d.id)) return [20, 83, 45, 255];
+        return [255, 255, 255, 220];
       },
       getLineWidth: (d: InfraNode) => {
         if (mode === "add_redundancy" && redundancyNodes.includes(d.id)) return 3;
@@ -336,7 +336,7 @@ export default function MapView({ nodes, edges }: MapViewProps) {
 
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: basemapStyle(window.location.origin),
+      style: basemapStyle(window.location.origin, useUIStore.getState().theme),
       center: [INITIAL_VIEW.longitude, INITIAL_VIEW.latitude],
       zoom: INITIAL_VIEW.zoom,
       // The extract has no street-level tiles beyond this box; panning past
@@ -375,7 +375,7 @@ export default function MapView({ nodes, edges }: MapViewProps) {
         // `object.status` is a persisted column the engine never updates.
         const hasFailed = failedNodeIdsRef.current.has(object.id);
         const status = hasFailed ? "Failed" : titleCase(object.status);
-        const statusColor = hasFailed ? "var(--rp-wave-0)" : "var(--rp-ok)";
+        const statusColor = hasFailed ? "var(--rp-wave-0-strong)" : "var(--rp-ok)";
 
         const name = escapeHtml(object.display_name || object.name || "Unnamed Asset");
         const source = escapeHtml(object.name_source || object.data_source || "synthetic");
@@ -387,7 +387,7 @@ export default function MapView({ nodes, edges }: MapViewProps) {
               <div style="font-family: var(--rp-font-heading); font-weight: 600; font-size: var(--rp-text-lg); color: var(--rp-text); margin-bottom: 3px;">${name}</div>
               <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
                 <span style="display: inline-block; width: 8px; height: 8px; background-color: rgb(${color.join(",")});"></span>
-                <span style="color: var(--rp-mute); font-size: var(--rp-text-sm); text-transform: uppercase; font-weight: 600; letter-spacing: 0.05em;">${escapeHtml(typeLabel)}</span>
+                <span style="color: var(--rp-mute); font-size: var(--rp-text-sm); font-weight: 600;">${escapeHtml(typeLabel)}</span>
                 <span style="color: ${statusColor}; font-size: var(--rp-text-sm); font-weight: 600; margin-left: auto;">${status}</span>
               </div>
               ${
@@ -405,7 +405,7 @@ export default function MapView({ nodes, edges }: MapViewProps) {
             border: "1px solid var(--rp-divider-strong)",
             borderRadius: "var(--rp-radius)",
             padding: "8px 12px",
-            boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -4px rgba(0, 0, 0, 0.5)",
+            boxShadow: "var(--rp-shadow-pop)",
             pointerEvents: "none",
             zIndex: "1000",
           },
@@ -442,6 +442,17 @@ export default function MapView({ nodes, edges }: MapViewProps) {
     };
   }, []);
 
+  // Follow the app's colour theme. The cascade layers are drawn by deck.gl on
+  // its own canvas, so swapping the basemap style leaves them in place.
+  const theme = useUIStore((s) => s.theme);
+  const styledThemeRef = useRef(theme);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || styledThemeRef.current === theme) return;
+    styledThemeRef.current = theme;
+    map.setStyle(basemapStyle(window.location.origin, theme));
+  }, [theme]);
+
   // Re-render layers on state change
   useEffect(() => {
     updateLayers();
@@ -477,7 +488,7 @@ export default function MapView({ nodes, edges }: MapViewProps) {
           flexDirection: "column",
           gap: 1,
           padding: "7px 8px 8px",
-          background: "rgba(11,15,20,.92)",
+          background: "var(--rp-overlay)",
           border: "1px solid var(--rp-divider-strong)",
         }}
       >
@@ -489,7 +500,7 @@ export default function MapView({ nodes, edges }: MapViewProps) {
           <svg aria-hidden="true" width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="var(--rp-accent)" strokeWidth={1.5} style={{ flexShrink: 0 }}>
             <path d="M12 2l9 5-9 5-9-5 9-5zM3 12l9 5 9-5M3 17l9 5 9-5" />
           </svg>
-          <span style={{ fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--rp-dim)" }}>Layers</span>
+          <span style={{ fontSize: 10, color: "var(--rp-dim)" }}>Layers</span>
           <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="var(--rp-mute)" strokeWidth={1.6} style={{ flexShrink: 0, marginLeft: "auto", transform: layersOpen ? "rotate(0deg)" : "rotate(-90deg)" }}>
             <path d="M6 9l6 6 6-6" />
           </svg>
@@ -531,23 +542,23 @@ export default function MapView({ nodes, edges }: MapViewProps) {
           flexDirection: "column",
           gap: 5,
           padding: "7px 10px",
-          background: "rgba(11,15,20,.9)",
+          background: "var(--rp-overlay)",
           border: "1px solid var(--rp-divider)",
         }}
       >
-        <span style={{ fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--rp-dim)" }}>Legend</span>
+        <span style={{ fontSize: 10, color: "var(--rp-dim)" }}>Legend</span>
         <div style={{ display: "grid", gridTemplateColumns: "auto auto", gap: "5px 16px" }}>
           {legendNodeTypes.map((t) => {
             const [r, g, b] = NODE_COLORS[t];
             return (
               <div key={t} style={{ display: "flex", alignItems: "center", gap: 7 }}>
-                <span style={{ width: 9, height: 9, display: "block", background: `rgb(${r},${g},${b})`, border: "1px solid rgba(255,255,255,.3)" }} />
+                <span style={{ width: 9, height: 9, display: "block", background: `rgb(${r},${g},${b})`, border: "1px solid var(--rp-bg-surface)" }} />
                 <span style={{ fontSize: 11, color: "var(--rp-accent-soft)", whiteSpace: "nowrap" }}>{NODE_LABELS[t]}</span>
               </div>
             );
           })}
           <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-            <span style={{ width: 9, height: 9, display: "block", background: "rgb(239,68,68)", border: "1px solid rgba(255,255,255,.3)" }} />
+            <span style={{ width: 9, height: 9, display: "block", background: "rgb(239,68,68)", border: "1px solid var(--rp-bg-surface)" }} />
             <span style={{ fontSize: 11, color: "var(--rp-accent-soft)", whiteSpace: "nowrap" }}>Failed</span>
           </div>
         </div>

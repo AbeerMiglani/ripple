@@ -16,19 +16,18 @@ import ProvenanceTag from "./shared/ProvenanceTag";
 
 const BAR: React.CSSProperties = {
   flex: "none",
-  background: "var(--rp-bg)",
-  borderBottom: "1px solid var(--rp-divider-strong)",
-  padding: "10px 18px 11px",
+  background: "var(--rp-bg-surface)",
+  borderBottom: "1px solid var(--rp-border-default)",
+  padding: "10px 20px 12px",
   display: "flex",
   flexDirection: "column",
-  gap: 9,
+  gap: 10,
 };
 
 const MICRO: React.CSSProperties = {
-  fontSize: 10,
-  letterSpacing: "0.14em",
-  textTransform: "uppercase",
-  color: "var(--rp-faint)",
+  fontSize: 12,
+  fontWeight: 500,
+  color: "var(--rp-text-tertiary)",
 };
 
 function DemoButton({
@@ -44,7 +43,6 @@ function DemoButton({
     <button
       onClick={onRun}
       aria-pressed={isActive}
-      className="rp-blueprint"
       style={{
         flex: "1 1 240px",
         minWidth: 200,
@@ -52,25 +50,23 @@ function DemoButton({
         flexDirection: "column",
         alignItems: "flex-start",
         gap: 3,
-        padding: "10px 13px",
+        padding: "10px 14px",
         cursor: "pointer",
         textAlign: "left",
         fontFamily: "var(--rp-font-body)",
-        background: isActive ? "rgba(148,188,227,.14)" : "var(--rp-surface-2)",
-        border: `1px solid ${isActive ? "var(--rp-accent)" : "var(--rp-divider-strong)"}`,
+        background: isActive ? "var(--rp-bg-subtle)" : "var(--rp-bg-surface)",
+        border: `1px solid ${isActive ? "var(--rp-accent)" : "var(--rp-border-default)"}`,
+        borderRadius: "var(--rp-radius-md)",
         color: "var(--rp-text)",
       }}
     >
-      <i className="rp-corner tl" />
-      <i className="rp-corner br" />
       <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
         <span
           style={{
             fontFamily: "var(--rp-font-heading)",
-            fontWeight: 600,
-            fontSize: 15,
-            letterSpacing: "0.04em",
-            color: isActive ? "var(--rp-accent-soft)" : "var(--rp-text)",
+            fontWeight: 700,
+            fontSize: 14,
+            color: "var(--rp-text)",
           }}
         >
           {preset.label}
@@ -79,7 +75,7 @@ function DemoButton({
           {preset.title}
         </span>
       </span>
-      <span style={{ fontSize: 11.5, color: "var(--rp-mute)", lineHeight: 1.45 }}>{preset.headline}</span>
+      <span style={{ fontSize: 12, color: "var(--rp-text-secondary)", lineHeight: 1.45 }}>{preset.headline}</span>
     </button>
   );
 }
@@ -133,13 +129,15 @@ export default function DemoBar() {
     }
   })();
 
+  // The label is small text on the bar, so the wave states use the
+  // "-strong" shades, which stay readable in the light theme.
   const phaseColor =
     phase === "error"
-      ? "var(--rp-wave-0)"
+      ? "var(--rp-wave-0-strong)"
       : phase === "recovery" || phase === "complete"
       ? "var(--rp-ok)"
       : phase === "peak" || phase === "awaiting-recovery"
-      ? "var(--rp-wave-2)"
+      ? "var(--rp-wave-2-strong)"
       : phase === "idle"
       ? "var(--rp-mute)"
       : "var(--rp-accent)";
@@ -158,8 +156,9 @@ export default function DemoBar() {
             display: "inline-flex",
             alignItems: "center",
             gap: 7,
-            padding: "3px 9px",
+            padding: "3px 10px",
             border: `1px solid ${phaseColor}`,
+            borderRadius: "var(--rp-radius-full)",
             flexShrink: 0,
           }}
         >
@@ -178,8 +177,8 @@ export default function DemoBar() {
         <span
           aria-live="polite"
           style={{
-            fontSize: 12.5,
-            color: phase === "error" ? "var(--rp-error-soft)" : "var(--rp-text-dim)",
+            fontSize: 13,
+            color: phase === "error" ? "var(--rp-error-soft)" : "var(--rp-text-secondary)",
             lineHeight: 1.45,
             flex: 1,
             minWidth: 220,
@@ -192,7 +191,7 @@ export default function DemoBar() {
           <button
             className="rp-btn rp-btn-primary"
             onClick={startRecovery}
-            style={{ flexShrink: 0, background: "var(--rp-ok)", borderColor: "var(--rp-ok)", color: "#0b0f14" }}
+            style={{ flexShrink: 0, background: "var(--rp-ok)", borderColor: "var(--rp-ok)", color: "var(--rp-text-on-accent)" }}
           >
             ▶ Run restoration
           </button>
@@ -229,6 +228,14 @@ export default function DemoBar() {
                 : beat.kind === "peak"
                 ? "var(--rp-wave-2)"
                 : "var(--rp-wave-0)";
+            // The current chip is filled. Its fill must hold white text in
+            // Light, so the wave beats use the darker "-strong" shades.
+            const fill =
+              beat.kind === "recovery"
+                ? "var(--rp-ok)"
+                : beat.kind === "peak"
+                ? "var(--rp-wave-2-strong)"
+                : "var(--rp-wave-0-strong)";
             return (
               <button
                 key={i}
@@ -237,14 +244,15 @@ export default function DemoBar() {
                 aria-current={isCurrent ? "step" : undefined}
                 title={locked ? "Run the restoration first" : beat.caption}
                 style={{
-                  padding: "2px 9px",
-                  fontSize: 10.5,
+                  padding: "3px 10px",
+                  fontSize: 12,
+                  borderRadius: "var(--rp-radius-full)",
                   fontVariantNumeric: "tabular-nums",
                   cursor: locked ? "not-allowed" : "pointer",
                   opacity: locked ? 0.4 : 1,
-                  background: isCurrent ? tint : "var(--rp-surface-2)",
-                  color: isCurrent ? "#0b0f14" : isMilestone && !locked ? tint : "var(--rp-mute)",
-                  border: `1px solid ${isCurrent || (isMilestone && !locked) ? tint : "var(--rp-divider)"}`,
+                  background: isCurrent ? fill : "var(--rp-bg-surface)",
+                  color: isCurrent ? "var(--rp-text-on-accent)" : isMilestone && !locked ? tint : "var(--rp-mute)",
+                  border: `1px solid ${isCurrent ? fill : isMilestone && !locked ? tint : "var(--rp-divider)"}`,
                   fontWeight: isCurrent || isMilestone ? 600 : 400,
                   fontFamily: "var(--rp-font-body)",
                 }}

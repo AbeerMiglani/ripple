@@ -23,8 +23,8 @@ import AdvancedDetails from "./shared/AdvancedDetails";
 
 const GRID: React.CSSProperties = {
   display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(142px, 1fr))",
-  gap: 9,
+  gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
+  gap: 12,
 };
 
 const HEADLINE_LABELS = ["Assets offline", "People affected", "Recommended next step"];
@@ -136,9 +136,9 @@ export default function ImpactSummary() {
             isRecovering
               ? failedNodeIds.size === 0
                 ? "var(--rp-ok)"
-                : "var(--rp-wave-2)"
+                : "var(--rp-wave-2-strong)"
               : result.total_failed > 0
-              ? "var(--rp-wave-0)"
+              ? "var(--rp-wave-0-strong)"
               : undefined
           }
         />
@@ -177,7 +177,7 @@ export default function ImpactSummary() {
             value={critical != null ? String(critical) : "—"}
             sub={critical ? `${critical} hospital${critical === 1 ? "" : "s"} offline` : "all hospitals online"}
             provenance="derived"
-            color={critical ? "var(--rp-wave-2)" : "var(--rp-ok)"}
+            color={critical ? "var(--rp-wave-2-strong)" : "var(--rp-ok)"}
           />
           <StatTile label="Cascade waves" value={String(result.waves.length)} sub="wave 0 → last" provenance="simulated" />
           <StatTile
@@ -185,7 +185,7 @@ export default function ImpactSummary() {
             value={result.cascade_stabilized === false ? "No" : result.cascade_stabilized === true ? "Yes" : "—"}
             sub={result.cascade_stabilized === false ? "guardrail reached" : "no further spread"}
             provenance="derived"
-            color={result.cascade_stabilized === false ? "var(--rp-wave-2)" : "var(--rp-ok)"}
+            color={result.cascade_stabilized === false ? "var(--rp-wave-2-strong)" : "var(--rp-ok)"}
           />
           <StatTile
             label="Network efficiency"

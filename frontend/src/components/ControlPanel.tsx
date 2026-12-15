@@ -190,7 +190,7 @@ const ControlPanel: React.FC = () => {
   return (
     <div style={{ padding: 16, borderBottom: "1px solid var(--rp-divider)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-        <h4 style={{ fontSize: 13.5, letterSpacing: "0.13em", textTransform: "uppercase", color: "var(--rp-text)" }}>Simulation controls</h4>
+        <h4 style={{ fontSize: 13.5, color: "var(--rp-text)" }}>Simulation controls</h4>
         {UI_FLAGS.whatIfRedundancyMode && (
           <select
             aria-label="Simulation mode"
@@ -240,7 +240,7 @@ const ControlPanel: React.FC = () => {
                       border: "1px solid var(--rp-wave-0)",
                       padding: "2px 6px",
                       fontSize: 11,
-                      color: "#fca5a5",
+                      color: "var(--rp-status-critical)",
                     }}
                     // Plain-language only. The raw id, source and quality
                     // are in ExplainPanel's asset-details drawer, where they
@@ -293,9 +293,7 @@ const ControlPanel: React.FC = () => {
       )}
 
       {UI_FLAGS.whatIfRedundancyMode && mode === "add_redundancy" && (
-        <div className="rp-blueprint" style={{ marginBottom: 12, padding: 12, background: "rgba(92,178,166,.06)", borderColor: "rgba(92,178,166,.4)" }}>
-          <i className="rp-corner tl" />
-          <i className="rp-corner br" />
+        <div className="rp-blueprint" style={{ marginBottom: 12, padding: 12, background: "var(--rp-tint-saved)", borderColor: "var(--rp-tint-saved-border)" }}>
           <p style={{ fontSize: 12.5, marginBottom: 8, color: "var(--rp-teal-bright)", lineHeight: 1.5 }}>
             1. Select exactly 2 nodes to add a redundant power line between.
             <br />
@@ -306,7 +304,7 @@ const ControlPanel: React.FC = () => {
             {redundancyNodes.length > 0 ? (
               <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 4 }}>
                 {redundancyNodes.map((id, idx) => (
-                  <span key={id} style={{ background: "rgba(92,178,166,.12)", border: "1px solid var(--rp-teal)", padding: "2px 8px", fontSize: 11, color: "var(--rp-teal-bright)" }}>
+                  <span key={id} style={{ background: "var(--rp-tint-saved)", border: "1px solid var(--rp-teal)", padding: "2px 8px", fontSize: 11, color: "var(--rp-teal-bright)" }}>
                     {idx === 0 ? "From: " : "To: "}
                     <strong>{nodeLookup.get(id)?.display_name || nodeLookup.get(id)?.name || id.slice(0, 8)}</strong>
                   </span>
@@ -334,7 +332,7 @@ const ControlPanel: React.FC = () => {
       )}
 
       {simMutation.isError && (
-        <div className="rp-blueprint" style={{ marginBottom: 12, padding: "8px 10px", background: "rgba(240,68,56,.08)", borderColor: "rgba(240,68,56,.4)" }}>
+        <div className="rp-blueprint" style={{ marginBottom: 12, padding: "8px 10px", background: "var(--rp-tint-critical)", borderColor: "var(--rp-tint-critical-border)" }}>
           <span style={{ fontSize: 12, color: "var(--rp-error-soft)" }}>
             {simMutation.error instanceof Error ? simMutation.error.message : "Failed to start simulation."}
           </span>
@@ -350,12 +348,12 @@ const ControlPanel: React.FC = () => {
             </button>
           </div>
           <p style={{ margin: "2px 0", fontSize: 12.5 }}>
-            Failed: <strong style={{ color: "var(--rp-wave-0)" }}>{result.total_failed}</strong> · Waves:{" "}
+            Failed: <strong style={{ color: "var(--rp-wave-0-strong)" }}>{result.total_failed}</strong> · Waves:{" "}
             <strong style={{ color: "var(--rp-accent)" }}>{result.waves.length}</strong>
           </p>
           <p style={{ margin: "2px 0", fontSize: 12.5, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
             People affected:{" "}
-            <strong style={{ color: "var(--rp-wave-2)" }}>
+            <strong style={{ color: "var(--rp-wave-2-strong)" }}>
               {(result.deduplicated_population_affected ?? comparablePopulation(result)).toLocaleString()}
             </strong>
             {result.has_unresolved_overlap && (

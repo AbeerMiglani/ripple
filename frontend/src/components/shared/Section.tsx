@@ -1,6 +1,6 @@
 /**
- * Section — a collapsible sidebar panel: header (title + state chip +
- * chevron) and a body that toggles open/closed. Used for Impact Summary,
+ * Section — a collapsible panel: header (title + state + chevron) and a
+ * body that toggles open/closed. In design D each one sits in a card. Used for Impact Summary,
  * Cascade Waves, Recommendation, and Explain This Result, mirroring the
  * mockup's four collapsible sidebar sections.
  */
@@ -21,7 +21,7 @@ export default function Section({
   const [open, setOpen] = useState(defaultOpen);
   const bodyId = useId();
   return (
-    <div style={{ borderBottom: "1px solid var(--rp-divider)" }}>
+    <div>
       <button
         className="rp-section-header"
         onClick={() => setOpen((o) => !o)}
@@ -36,15 +36,15 @@ export default function Section({
           height="12"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="var(--rp-faint)"
-          strokeWidth={1.6}
+          stroke="var(--rp-text-tertiary)"
+          strokeWidth={2}
           style={{ transform: open ? "rotate(0deg)" : "rotate(-90deg)", flexShrink: 0 }}
         >
           <path d="M6 9l6 6 6-6" />
         </svg>
       </button>
       {open && (
-        <div id={bodyId} style={{ padding: "0 14px 14px" }}>
+        <div id={bodyId} style={{ padding: "0 16px 16px" }}>
           {children}
         </div>
       )}

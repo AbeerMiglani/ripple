@@ -1,15 +1,18 @@
 /**
- * Ripple design tokens — dark "blueprint" aesthetic.
+ * Ripple design tokens — design D, "Overview dashboard".
  *
- * Adapted from the original Ripple dashboard mockup, which overrides the
- * "Industry" design system's tokens with these values. Square corners,
- * hairline borders, condensed-caps headings — a blueprint/wireframe look
- * chosen to keep every number reading as a measurement, not a decoration.
+ * Light and dark themes (<html data-theme>): the app starts from the OS
+ * preference, and the header switch overrides it for the session. Calm
+ * neutral surfaces, rounded cards, sentence-case labels and one dark accent.
+ * Colour is kept for meaning: the cascade waves and the status colours.
  *
- * Plain CSS custom properties + a handful of utility classes: no build step,
- * no CSS-in-JS dependency. Components may still use inline styles for
- * per-instance values (e.g. computed colors) — these tokens are the shared
- * vocabulary those inline styles pull from via var(--token).
+ * The Figma file "Ripple Design System" holds the same tokens as variables
+ * (collection "Color", modes Light and Dark). The names match: the Figma
+ * variable bg/surface is --rp-bg-surface here.
+ *
+ * The older --rp-* names (--rp-bg, --rp-surface-2, --rp-mute, ...) are kept
+ * as aliases of the new tokens, so every component that reads them follows
+ * the theme without its own change.
  */
 
 /*
@@ -20,72 +23,172 @@
  */
 
 :root {
-  /* Ground */
-  --rp-bg: #0b0f14;
-  --rp-surface: #0f1419;
-  --rp-surface-2: #151c23;
-  --rp-surface-3: #11171d;
-  --rp-text: #e6edf3;
-  --rp-text-dim: #c6d4e1;
+  color-scheme: light;
 
-  /* Accents */
-  --rp-accent: #94bce3;
-  --rp-accent-soft: #c2dcf3;
-  --rp-teal: #5cb2a6;
-  --rp-teal-bright: #7fd0a8;
-  --rp-ok: #4fae83;
+  /* — Figma variables, Light mode — */
+  --rp-bg-canvas: #f6f7f9;
+  --rp-bg-surface: #ffffff;
+  --rp-bg-subtle: #f3f4f6;
+  --rp-bg-hover: #eef0f3;
+  --rp-border-default: #e5e7eb;
+  --rp-border-strong: #d1d5db;
+  --rp-text-primary: #111827;
+  --rp-text-secondary: #4b5563;
+  --rp-text-tertiary: #666c7a;
+  --rp-text-on-accent: #ffffff;
+  --rp-accent-default: #111827;
+  --rp-accent-hover: #1f2937;
+  --rp-accent-subtle: #f3f4f6;
+  --rp-map-bg: #f1f3f6;
+  --rp-map-grid: #e3e7ec;
+  --rp-map-link-idle: #cbd2da;
+  --rp-map-node: #6b7280;
+  --rp-focus-ring: #2563eb;
+  /* text-tertiary and the Light status colours are a little darker than the
+     usual palette steps (#6b7280, #dc2626, #15803d, #0f766e), so that small
+     text in them keeps 4.5:1 also on the grey and tinted backgrounds. The
+     Figma variables have the same values. */
 
-  /* Wave severity (0, 1, 2 — matches the backend's wave index) */
-  --rp-wave-0: #f04438;
-  --rp-wave-1: #ee7c46;
-  --rp-wave-2: #e3a33f;
-  --rp-error-soft: #ff9a92;
-  --rp-warn-soft: #f0c98a;
+  /* Cascade waves, numbered from 0 like the backend's wave index. Figma's
+     wave-1, wave-2 and wave-3 are --rp-wave-0, -1 and -2 here. */
+  --rp-wave-0: #ef4444;
+  --rp-wave-1: #f97316;
+  --rp-wave-2: #d97706;
+  /* Darker wave shades for small text on a light surface, and for a filled
+     chip with --rp-text-on-accent on it: the wave colours above are too
+     light for either (3.2:1 and 3.8:1 against white). The shades keep
+     4.5:1 on the grey hover row and the warn tint as well. */
+  --rp-wave-0-strong: #b91c1c;
+  --rp-wave-1-strong: #b43c0b;
+  --rp-wave-2-strong: #a84d08;
+  --rp-status-critical: #d12424;
+  --rp-status-ok: #126f35;
+  --rp-status-info: #2563eb;
+  --rp-status-saved: #0e6b64;
+  --rp-status-derived: #9333ea;
 
-  /* Muted text tiers */
-  --rp-mute: #8ea3b8;
-  --rp-dim: #93a7ba;
-  --rp-faint: #7d90a3;
+  /* Tinted backgrounds and borders for banners, tags and highlighted rows. */
+  --rp-tint-critical: rgba(220, 38, 38, 0.07);
+  --rp-tint-critical-border: rgba(220, 38, 38, 0.32);
+  --rp-tint-warn: rgba(217, 119, 6, 0.08);
+  --rp-tint-warn-border: rgba(217, 119, 6, 0.35);
+  --rp-tint-ok: rgba(21, 128, 61, 0.07);
+  --rp-tint-ok-border: rgba(21, 128, 61, 0.32);
+  --rp-tint-saved: rgba(15, 118, 110, 0.08);
+  --rp-tint-saved-border: rgba(15, 118, 110, 0.4);
+  --rp-tint-info: rgba(37, 99, 235, 0.06);
+  --rp-tint-info-border: rgba(37, 99, 235, 0.28);
+  --rp-overlay: rgba(255, 255, 255, 0.94);
+  --rp-scrim: rgba(246, 247, 249, 0.7);
+  --rp-shadow-card: 0 1px 2px rgba(17, 24, 39, 0.04);
+  --rp-shadow-pop: 0 8px 24px rgba(17, 24, 39, 0.12), 0 2px 6px rgba(17, 24, 39, 0.06);
 
-  --rp-divider: rgba(148, 188, 227, 0.18);
-  --rp-divider-strong: rgba(148, 188, 227, 0.3);
+  /* — aliases: the names the components already use — */
+  --rp-bg: var(--rp-bg-canvas);
+  --rp-surface: var(--rp-bg-surface);
+  --rp-surface-2: var(--rp-bg-subtle);
+  --rp-surface-3: var(--rp-bg-surface);
+  --rp-text: var(--rp-text-primary);
+  --rp-text-dim: var(--rp-text-secondary);
+  --rp-accent: var(--rp-accent-default);
+  --rp-accent-soft: var(--rp-text-primary);
+  --rp-accent-tint: var(--rp-bg-hover);
+  --rp-teal: var(--rp-status-saved);
+  --rp-teal-bright: var(--rp-status-saved);
+  --rp-ok: var(--rp-status-ok);
+  --rp-error-soft: var(--rp-status-critical);
+  --rp-warn-soft: var(--rp-wave-2-strong);
+  --rp-mute: var(--rp-text-tertiary);
+  --rp-dim: var(--rp-text-tertiary);
+  --rp-faint: var(--rp-text-tertiary);
+  --rp-divider: var(--rp-border-default);
+  --rp-divider-strong: var(--rp-border-strong);
 
-  /*
-   * Typography. One family across headings, body and tabular figures: the
-   * previous pairing of a condensed face for headings with a separate body
-   * face made each panel read as its own document.
-   *
-   * --font-family-base is the canonical token. --rp-font-heading and
-   * --rp-font-body are retained as aliases so the existing var(--rp-font-*)
-   * call sites throughout the components keep working unchanged.
-   */
-  --font-family-base: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* — type — */
+  --font-family-base: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --rp-font-heading: var(--font-family-base);
   --rp-font-body: var(--font-family-base);
-  /* Monospace was hardcoded at two call sites; it is a token now. */
   --rp-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Type scale — every size in the app was previously a bare literal. */
-  --rp-text-xs: 10.5px;
-  --rp-text-sm: 11.5px;
-  --rp-text-md: 12.5px;
+  --rp-text-xs: 11px;
+  --rp-text-sm: 12px;
+  --rp-text-md: 13px;
   --rp-text-lg: 14px;
   --rp-text-xl: 18px;
-  --rp-text-2xl: 27px;
+  --rp-text-2xl: 24px;
 
+  /* — space and shape — */
   --rp-space-1: 4px;
   --rp-space-2: 8px;
   --rp-space-3: 12px;
   --rp-space-4: 16px;
+  --rp-space-5: 20px;
   --rp-space-6: 24px;
+  --rp-space-8: 32px;
 
-  --rp-radius: 0px; /* blueprint components are square-cornered by design */
+  --rp-radius-sm: 6px;
+  --rp-radius-md: 8px;
+  --rp-radius-lg: 12px;
+  --rp-radius-full: 999px;
+  --rp-radius: var(--rp-radius-md);
+}
+
+/* — Figma variables, Dark mode — */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --rp-bg-canvas: #0b0d12;
+  --rp-bg-surface: #14171e;
+  --rp-bg-subtle: #1c2029;
+  --rp-bg-hover: #232834;
+  --rp-border-default: #262b36;
+  --rp-border-strong: #343b49;
+  --rp-text-primary: #f3f4f6;
+  --rp-text-secondary: #a3abb8;
+  --rp-text-tertiary: #8b93a1;
+  --rp-text-on-accent: #111827;
+  --rp-accent-default: #f3f4f6;
+  --rp-accent-hover: #e5e7eb;
+  --rp-accent-subtle: #1c2029;
+  --rp-map-bg: #10131a;
+  --rp-map-grid: #1c2029;
+  --rp-map-link-idle: #3a4150;
+  --rp-map-node: #8b93a1;
+  --rp-focus-ring: #60a5fa;
+
+  --rp-wave-2: #f59e0b;
+  /* Dark keeps one red for every theme as --rp-wave-0, which is only 3.9:1
+     on the dark hover row, so its text shade is lighter instead. */
+  --rp-wave-0-strong: #f87171;
+  --rp-wave-1-strong: var(--rp-wave-1);
+  --rp-wave-2-strong: var(--rp-wave-2);
+  --rp-status-critical: #f87171;
+  --rp-status-ok: #4ade80;
+  --rp-status-info: #60a5fa;
+  --rp-status-saved: #2dd4bf;
+  --rp-status-derived: #c084fc;
+
+  --rp-tint-critical: rgba(248, 113, 113, 0.1);
+  --rp-tint-critical-border: rgba(248, 113, 113, 0.38);
+  --rp-tint-warn: rgba(245, 158, 11, 0.1);
+  --rp-tint-warn-border: rgba(245, 158, 11, 0.38);
+  --rp-tint-ok: rgba(74, 222, 128, 0.08);
+  --rp-tint-ok-border: rgba(74, 222, 128, 0.35);
+  --rp-tint-saved: rgba(45, 212, 191, 0.08);
+  --rp-tint-saved-border: rgba(45, 212, 191, 0.38);
+  --rp-tint-info: rgba(96, 165, 250, 0.08);
+  --rp-tint-info-border: rgba(96, 165, 250, 0.32);
+  --rp-overlay: rgba(20, 23, 30, 0.94);
+  --rp-scrim: rgba(11, 13, 18, 0.7);
+  --rp-shadow-card: none;
+  --rp-shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
 .rp-root {
   font-family: var(--rp-font-body);
+  font-size: var(--rp-text-lg);
   color: var(--rp-text);
   background: var(--rp-bg);
+  -webkit-font-smoothing: antialiased;
 }
 
 .rp-root h1,
@@ -95,9 +198,7 @@
 .rp-root h5,
 .rp-root h6 {
   font-family: var(--rp-font-heading);
-  font-weight: 600;
-  /* Inter is a normal-width face where the previous heading font was
-     condensed, so headings are tracked in slightly to keep the same density. */
+  font-weight: 700;
   letter-spacing: -0.01em;
   margin: 0;
 }
@@ -110,51 +211,33 @@
   font-feature-settings: "tnum" 1;
 }
 
-/* — blueprint frame: a square, hairline-bordered wrapper with corner ticks — */
+/* — card: the one container shape in design D — */
+.rp-card {
+  background: var(--rp-bg-surface);
+  border: 1px solid var(--rp-border-default);
+  border-radius: var(--rp-radius-lg);
+  box-shadow: var(--rp-shadow-card);
+}
+
+/* A panel that renders nothing (ExplainPanel before a run ends) leaves its
+   card empty; hide it, or a bare border shows in the column. */
+.rp-card:empty {
+  display: none;
+}
+
+/*
+ * — rp-blueprint —
+ * The old square frame with corner ticks. Kept as a class name so existing
+ * markup needs no change, now drawn as a soft rounded box. The corner ticks
+ * are hidden.
+ */
 .rp-blueprint {
   position: relative;
-  border: 1px solid var(--rp-divider);
+  border: 1px solid var(--rp-border-default);
+  border-radius: var(--rp-radius-md);
 }
 .rp-blueprint > .rp-corner {
-  position: absolute;
-  width: 11px;
-  height: 11px;
-  color: rgba(148, 188, 227, 0.45);
-  pointer-events: none;
-}
-.rp-blueprint > .rp-corner::before,
-.rp-blueprint > .rp-corner::after {
-  content: "";
-  position: absolute;
-  background: currentColor;
-}
-.rp-blueprint > .rp-corner::before {
-  left: 5px;
-  top: 0;
-  width: 1px;
-  height: 100%;
-}
-.rp-blueprint > .rp-corner::after {
-  top: 5px;
-  left: 0;
-  width: 100%;
-  height: 1px;
-}
-.rp-blueprint > .rp-corner.tl {
-  top: -6px;
-  left: -6px;
-}
-.rp-blueprint > .rp-corner.tr {
-  top: -6px;
-  right: -6px;
-}
-.rp-blueprint > .rp-corner.bl {
-  bottom: -6px;
-  left: -6px;
-}
-.rp-blueprint > .rp-corner.br {
-  bottom: -6px;
-  right: -6px;
+  display: none;
 }
 
 /* — buttons — */
@@ -164,116 +247,161 @@
   justify-content: center;
   gap: 6px;
   cursor: pointer;
-  font-family: var(--rp-font-heading);
+  font-family: var(--rp-font-body);
   font-weight: 600;
-  font-size: 12.5px;
-  letter-spacing: 0.02em;
+  font-size: 13px;
   line-height: 1.2;
-  padding: 6px 12px;
-  border-radius: var(--rp-radius);
-  border: 1px solid var(--rp-divider);
-  background: transparent;
-  color: var(--rp-accent-soft);
+  padding: 7px 12px;
+  border-radius: var(--rp-radius-md);
+  border: 1px solid var(--rp-border-strong);
+  background: var(--rp-bg-surface);
+  color: var(--rp-text-primary);
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.rp-btn:hover:not(:disabled) {
+  background: var(--rp-bg-hover);
 }
 .rp-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 .rp-btn-primary {
-  background: var(--rp-accent);
-  border-color: var(--rp-accent);
-  color: #0b0f14;
+  background: var(--rp-accent-default);
+  border-color: var(--rp-accent-default);
+  color: var(--rp-text-on-accent);
 }
 .rp-btn-primary:hover:not(:disabled) {
-  background: #a9cbec;
+  background: var(--rp-accent-hover);
+  border-color: var(--rp-accent-hover);
 }
 .rp-btn-danger {
-  background: var(--rp-wave-0);
-  border-color: var(--rp-wave-0);
-  color: #0b0f14;
+  background: var(--rp-status-critical);
+  border-color: var(--rp-status-critical);
+  color: var(--rp-text-on-accent);
 }
 .rp-btn-danger:hover:not(:disabled) {
-  background: #f26a60;
+  background: var(--rp-status-critical);
+  filter: brightness(0.92);
 }
 .rp-btn-secondary {
-  border-color: var(--rp-divider-strong);
-  color: var(--rp-accent-soft);
-  background: transparent;
-}
-.rp-btn-secondary:hover:not(:disabled) {
-  background: rgba(148, 188, 227, 0.08);
+  border-color: var(--rp-border-strong);
+  color: var(--rp-text-primary);
+  background: var(--rp-bg-surface);
 }
 .rp-btn-ghost {
   border-color: transparent;
-  color: var(--rp-mute);
+  color: var(--rp-text-secondary);
   background: transparent;
 }
-.rp-btn-ghost:hover:not(:disabled) {
-  background: rgba(148, 188, 227, 0.06);
-}
 
-/* — provenance / status tags — */
+/* — provenance / status tags: small rounded pills, sentence case — */
 .rp-tag {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  padding: 2px 7px;
-  line-height: 1.5;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 1px 8px;
+  line-height: 1.6;
   white-space: nowrap;
+  border-radius: var(--rp-radius-full);
 }
 .rp-tag-simulated {
-  color: var(--rp-accent);
-  border: 1px solid rgba(148, 188, 227, 0.45);
+  color: var(--rp-text-secondary);
+  background: var(--rp-bg-subtle);
 }
 .rp-tag-estimated {
-  color: var(--rp-wave-2);
-  border: 1px solid rgba(227, 163, 63, 0.45);
+  color: var(--rp-wave-2-strong);
+  background: var(--rp-tint-warn);
 }
 .rp-tag-derived {
-  color: #c58fc4;
-  border: 1px solid rgba(197, 143, 196, 0.45);
+  color: var(--rp-status-derived);
+  background: rgba(147, 51, 234, 0.08);
 }
 .rp-tag-verified {
-  color: var(--rp-teal-bright);
-  border: 1px solid rgba(79, 174, 131, 0.5);
+  color: var(--rp-status-ok);
+  background: var(--rp-tint-ok);
 }
 .rp-tag-muted {
-  color: var(--rp-mute);
-  border: 1px solid var(--rp-divider);
+  color: var(--rp-text-tertiary);
+  background: var(--rp-bg-subtle);
 }
 
-/* — collapsible section header, used by every sidebar panel — */
+/* — collapsible section header, used by every side panel — */
 .rp-section-header {
   width: 100%;
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 11px 14px;
+  padding: 14px 16px;
   background: transparent;
   border: none;
   cursor: pointer;
   text-align: left;
   font-family: var(--rp-font-heading);
-  font-weight: 600;
-  font-size: 13.5px;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+  font-weight: 700;
+  font-size: 15px;
   color: var(--rp-text);
+  border-radius: var(--rp-radius-lg);
 }
 .rp-section-header:hover {
-  background: var(--rp-surface-3);
+  background: var(--rp-bg-subtle);
 }
 .rp-section-state {
   margin-left: auto;
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--rp-dim);
+  font-size: 12px;
+  color: var(--rp-text-tertiary);
   font-family: var(--rp-font-body);
   font-weight: 500;
+}
+
+/* — segmented control (Map | Graph, Light | Dark) — */
+.rp-segment {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  background: var(--rp-bg-subtle);
+  border-radius: var(--rp-radius-md);
+}
+.rp-segment > button {
+  border: none;
+  background: transparent;
+  color: var(--rp-text-secondary);
+  font: 600 12px/1 var(--rp-font-body);
+  padding: 6px 12px;
+  border-radius: var(--rp-radius-sm);
+  cursor: pointer;
+}
+.rp-segment > button[aria-pressed="true"] {
+  background: var(--rp-bg-surface);
+  color: var(--rp-text-primary);
+  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.08);
+}
+
+/* — chip: a small bordered control in the header — */
+.rp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  background: var(--rp-bg-surface);
+  border: 1px solid var(--rp-border-default);
+  border-radius: var(--rp-radius-md);
+  font-size: 13px;
+  color: var(--rp-text-secondary);
+  white-space: nowrap;
+}
+.rp-chip select {
+  background: transparent;
+  border: none;
+  color: var(--rp-text-primary);
+  font: 600 13px var(--rp-font-body);
+  cursor: pointer;
+}
+.rp-chip select option {
+  background: var(--rp-bg-surface);
+  color: var(--rp-text-primary);
 }
 
 /* — skeleton shimmer for loading numerals — */
@@ -312,12 +440,10 @@
 
 /*
  * — keyboard focus —
- * Square corners and hairline borders meant the browser's default focus ring
- * was often hidden by an adjacent hairline or clipped by overflow. One
- * visible ring for every focusable control, shown for keyboard focus only.
+ * One visible ring for every focusable control, shown for keyboard focus only.
  */
 :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--rp-accent);
+  outline: 2px solid var(--rp-focus-ring);
   outline-offset: 2px;
 }
 .rp-section-header:focus-visible {
@@ -357,12 +483,10 @@
 }
 
 /*
- * — application layout —
- * Desktop: topology spine | map | 372px panel column, filling the viewport.
- * Narrow screens (phones, small tablets) stack the map above the panels and
- * let the page scroll: side by side, the fixed-width panel column took the
- * whole width and squeezed the map to nothing. The topology graph is hidden
- * there; it is not usable at that size.
+ * — application layout (design D) —
+ * Header and scenario strip on top. Below: a map card with the key numbers
+ * above it, and a 400px column of cards on the right. Narrow screens stack
+ * the map above the cards and let the page scroll.
  */
 .rp-app {
   width: 100%;
@@ -373,28 +497,57 @@
 .rp-main {
   flex: 1;
   display: flex;
+  gap: 16px;
+  padding: 16px;
   overflow: hidden;
   min-height: 0;
-}
-.rp-topology-slot {
-  display: contents;
 }
 .rp-map-col {
   flex: 1;
   min-width: 0;
-  position: relative;
-  border-right: 1px solid var(--rp-divider);
   display: flex;
   flex-direction: column;
+  gap: 16px;
+  /* The impact card above the map grows after a run and more with the
+     diagnostics open. On a short screen the column scrolls, so the map keeps
+     a usable height and nothing is cut off. */
+  overflow-y: auto;
+}
+.rp-map-col > .rp-card:not(.rp-map-card) {
+  flex: none;
+}
+.rp-map-card {
+  flex: 1 0 auto;
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.rp-map-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--rp-border-default);
+}
+.rp-map-stage {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: var(--rp-map-bg);
 }
 .rp-sidebar {
-  width: 372px;
+  width: 400px;
   max-width: 100%;
   flex: none;
   display: flex;
   flex-direction: column;
-  background: var(--rp-surface);
+  gap: 12px;
   overflow-y: auto;
+  padding-right: 2px;
+}
+.rp-sidebar > .rp-card {
+  flex: none;
 }
 
 @media (max-width: 900px) {
@@ -405,16 +558,15 @@
   .rp-main {
     flex-direction: column;
     overflow: visible;
-  }
-  .rp-topology-slot {
-    display: none;
+    padding: 12px;
   }
   .rp-map-col {
+    overflow: visible;
+  }
+  .rp-map-card {
     flex: none;
     height: 62vh;
     min-height: 360px;
-    border-right: none;
-    border-bottom: 1px solid var(--rp-divider);
   }
   .rp-sidebar {
     width: 100%;

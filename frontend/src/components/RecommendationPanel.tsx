@@ -90,6 +90,15 @@ function interventionOutcome(baseline: SimulationResult, scenario: SimulationRes
 /** The top-ranked candidate plus this many minus one alternatives. */
 const PANEL_LIMIT = 5;
 
+/**
+ * The count under "Failures prevented": "2", not "−2", which read as a double
+ * negative there. A negative value (the change caused more failures) keeps
+ * its sign.
+ */
+function preventedLabel(n: number): string {
+  return n < 0 ? `−${-n}` : String(n);
+}
+
 /** "−3" for a reduction, "0" for none: never the "−0" the card used to show. */
 function reductionLabel(n: number): string {
   if (n > 0) return `−${n}`;
@@ -313,7 +322,7 @@ export default function RecommendationPanel() {
     >
       {isLoading && <div style={{ color: "var(--rp-mute)", fontSize: 13 }}>Loading recommendations…</div>}
       {isError && (
-        <div style={{ color: "var(--rp-wave-0)", fontSize: 13 }}>
+        <div style={{ color: "var(--rp-wave-0-strong)", fontSize: 13 }}>
           Failed to load recommendations{error instanceof Error ? `: ${error.message}` : "."}
         </div>
       )}
@@ -343,12 +352,8 @@ export default function RecommendationPanel() {
 
         return (
           <div className="rp-blueprint" style={{ padding: 13, display: "flex", flexDirection: "column", gap: 10, background: "var(--rp-surface-3)" }}>
-            <i className="rp-corner tl" />
-            <i className="rp-corner tr" />
-            <i className="rp-corner bl" />
-            <i className="rp-corner br" />
             <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
-              <span style={{ fontSize: 10, letterSpacing: "0.13em", textTransform: "uppercase", padding: "2px 7px", background: "var(--rp-accent)", color: "#0b0f14", fontWeight: 500 }}>
+              <span style={{ fontSize: 10, padding: "2px 7px", background: "var(--rp-accent)", color: "var(--rp-text-on-accent)", fontWeight: 500 }}>
                 Rank 1
               </span>
               {/* `verified` is local state, set only once a rerun has actually
@@ -380,14 +385,14 @@ export default function RecommendationPanel() {
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1, background: "var(--rp-divider)" }}>
               <div style={{ padding: "9px 10px", background: "var(--rp-surface-3)", display: "flex", flexDirection: "column", gap: 2 }}>
-                <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--rp-mute)" }}>Failures prevented</span>
+                <span style={{ fontSize: 10, color: "var(--rp-mute)" }}>Failures prevented</span>
                 <span style={{ fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: 24, color: "var(--rp-teal-bright)", fontVariantNumeric: "tabular-nums" }}>
-                  {reductionLabel(activeRec.failures_prevented)}
+                  {preventedLabel(activeRec.failures_prevented)}
                 </span>
                 <ProvenanceTag kind={verified ? "verified" : "derived"} label={verified ? undefined : "Projected"} />
               </div>
               <div style={{ padding: "9px 10px", background: "var(--rp-surface-3)", display: "flex", flexDirection: "column", gap: 2 }}>
-                <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--rp-mute)" }}>Population saved</span>
+                <span style={{ fontSize: 10, color: "var(--rp-mute)" }}>Population saved</span>
                 <span style={{ fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: 24, color: "var(--rp-teal-bright)", fontVariantNumeric: "tabular-nums" }}>
                   {activeRec.raw_population_saved.toLocaleString()}
                 </span>
@@ -422,7 +427,7 @@ export default function RecommendationPanel() {
                     by 16px. They now live on one line under the table instead of
                     three pills competing across four narrow columns. */}
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(90px,1.2fr) repeat(3, minmax(60px,1fr))", gap: 1, background: "var(--rp-divider)" }}>
-                  <div style={{ background: "var(--rp-surface-2)", padding: "7px 9px", minWidth: 0, fontSize: 9.5, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--rp-dim)" }}>
+                  <div style={{ background: "var(--rp-surface-2)", padding: "7px 9px", minWidth: 0, fontSize: 9.5, color: "var(--rp-dim)" }}>
                     Metric
                   </div>
                   <div style={{ background: "var(--rp-surface-2)", padding: "7px 9px", minWidth: 0 }}>
@@ -433,10 +438,10 @@ export default function RecommendationPanel() {
                   </div>
                   <div
                     style={{
-                      background: verified ? "rgba(79,174,131,.12)" : "var(--rp-surface-2)",
+                      background: verified ? "linear-gradient(var(--rp-tint-ok), var(--rp-tint-ok)), var(--rp-surface-2)" : "var(--rp-surface-2)",
                       padding: "7px 9px",
                       minWidth: 0,
-                      borderLeft: `1px solid ${verified ? "rgba(79,174,131,.4)" : "var(--rp-divider)"}`,
+                      borderLeft: `1px solid ${verified ? "var(--rp-tint-ok-border)" : "var(--rp-divider)"}`,
                     }}
                   >
                     <div style={{ fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: 12, color: verified ? "var(--rp-teal-bright)" : "var(--rp-mute)" }}>
@@ -448,19 +453,19 @@ export default function RecommendationPanel() {
                   <div style={{ background: "var(--rp-surface-3)", padding: "8px 9px", fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: 15, fontVariantNumeric: "tabular-nums" }}>
                     {activeBaseline.total_failed}
                   </div>
-                  <div style={{ background: "var(--rp-surface-3)", padding: "8px 9px", fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: 15, fontVariantNumeric: "tabular-nums", color: "var(--rp-wave-2)" }}>
+                  <div style={{ background: "var(--rp-surface-3)", padding: "8px 9px", fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: 15, fontVariantNumeric: "tabular-nums", color: "var(--rp-wave-2-strong)" }}>
                     {projectedFailed}
                   </div>
                   <div
                     style={{
-                      background: verified ? "rgba(79,174,131,.09)" : "var(--rp-surface-3)",
+                      background: verified ? "linear-gradient(var(--rp-tint-ok), var(--rp-tint-ok)), var(--rp-surface-3)" : "var(--rp-surface-3)",
                       padding: "8px 9px",
                       fontFamily: "var(--rp-font-heading)",
                       fontWeight: 600,
                       fontSize: 15,
                       fontVariantNumeric: "tabular-nums",
                       color: verified ? "var(--rp-teal-bright)" : "var(--rp-mute)",
-                      borderLeft: `1px solid ${verified ? "rgba(79,174,131,.4)" : "var(--rp-divider)"}`,
+                      borderLeft: `1px solid ${verified ? "var(--rp-tint-ok-border)" : "var(--rp-divider)"}`,
                     }}
                   >
                     {verified ? verified.scenario.total_failed : "pending"}
@@ -470,19 +475,19 @@ export default function RecommendationPanel() {
                   <div style={{ background: "var(--rp-surface-3)", padding: "8px 9px", fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: 15, fontVariantNumeric: "tabular-nums" }}>
                     {baselinePop.toLocaleString()}
                   </div>
-                  <div style={{ background: "var(--rp-surface-3)", padding: "8px 9px", fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: 15, fontVariantNumeric: "tabular-nums", color: "var(--rp-wave-2)" }}>
+                  <div style={{ background: "var(--rp-surface-3)", padding: "8px 9px", fontFamily: "var(--rp-font-heading)", fontWeight: 600, fontSize: 15, fontVariantNumeric: "tabular-nums", color: "var(--rp-wave-2-strong)" }}>
                     {projectedPop.toLocaleString()}
                   </div>
                   <div
                     style={{
-                      background: verified ? "rgba(79,174,131,.09)" : "var(--rp-surface-3)",
+                      background: verified ? "linear-gradient(var(--rp-tint-ok), var(--rp-tint-ok)), var(--rp-surface-3)" : "var(--rp-surface-3)",
                       padding: "8px 9px",
                       fontFamily: "var(--rp-font-heading)",
                       fontWeight: 600,
                       fontSize: 15,
                       fontVariantNumeric: "tabular-nums",
                       color: verified ? "var(--rp-teal-bright)" : "var(--rp-mute)",
-                      borderLeft: `1px solid ${verified ? "rgba(79,174,131,.4)" : "var(--rp-divider)"}`,
+                      borderLeft: `1px solid ${verified ? "var(--rp-tint-ok-border)" : "var(--rp-divider)"}`,
                     }}
                   >
                     {verified ? comparablePopulation(verified.scenario).toLocaleString() : "pending"}
@@ -494,7 +499,7 @@ export default function RecommendationPanel() {
                     spare, and tracks whether the rerun has actually happened. */}
                 <div style={{ fontSize: 10.5, color: "var(--rp-faint)", lineHeight: 1.5 }}>
                   <strong style={{ color: "var(--rp-mute)", fontWeight: 600 }}>Baseline</strong> simulated ·{" "}
-                  <strong style={{ color: "var(--rp-wave-2)", fontWeight: 600 }}>Proposed</strong> estimated ·{" "}
+                  <strong style={{ color: "var(--rp-wave-2-strong)", fontWeight: 600 }}>Proposed</strong> estimated ·{" "}
                   <strong style={{ color: verified ? "var(--rp-teal-bright)" : "var(--rp-mute)", fontWeight: 600 }}>Verified</strong>{" "}
                   {verified ? "measured by rerun" : "pending — not yet rerun"}
                 </div>
@@ -533,10 +538,8 @@ export default function RecommendationPanel() {
                 className="rp-blueprint"
                 style={{ padding: 11, display: "flex", flexDirection: "column", gap: 9, background: "var(--rp-surface-2)" }}
               >
-                <i className="rp-corner tl" />
-                <i className="rp-corner br" />
                 <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                  <span style={{ fontSize: 10, letterSpacing: "0.13em", textTransform: "uppercase", color: "var(--rp-dim)" }}>
+                  <span style={{ fontSize: 10, color: "var(--rp-dim)" }}>
                     What this intervention did
                   </span>
                   <ProvenanceTag kind="verified" label="Measured by rerun" />
@@ -567,7 +570,7 @@ export default function RecommendationPanel() {
                           style={{
                             fontSize: 10.5,
                             padding: "2px 6px",
-                            background: "rgba(127,208,168,.12)",
+                            background: "var(--rp-tint-saved)",
                             border: "1px solid var(--rp-teal)",
                             color: "var(--rp-teal-bright)",
                           }}
@@ -598,7 +601,7 @@ export default function RecommendationPanel() {
                 )}
 
                 {outcome.newlyAffected.length > 0 && (
-                  <span style={{ fontSize: 11.5, color: "var(--rp-wave-2)" }}>
+                  <span style={{ fontSize: 11.5, color: "var(--rp-wave-2-strong)" }}>
                     {outcome.newlyAffected.length} asset{outcome.newlyAffected.length === 1 ? "" : "s"} failed that
                     had not before:{" "}
                     {outcome.newlyAffected
@@ -611,7 +614,7 @@ export default function RecommendationPanel() {
             )}
 
             {showAlts && alts.length > 0 && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 1, background: "rgba(148,188,227,.12)", marginTop: 2 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 1, background: "var(--rp-divider)", marginTop: 2 }}>
                 {alts.map((a) => {
                   const key = `${result.id}:${a.rank}`;
                   const isApplied = applied.has(key);
@@ -655,7 +658,7 @@ export default function RecommendationPanel() {
                         </button>
                       </div>
                       {applyErrors.get(key) && (
-                        <div role="alert" style={{ fontSize: 11, color: "var(--rp-wave-0)" }}>⚠ {applyErrors.get(key)}</div>
+                        <div role="alert" style={{ fontSize: 11, color: "var(--rp-wave-0-strong)" }}>⚠ {applyErrors.get(key)}</div>
                       )}
                     </div>
                   );
