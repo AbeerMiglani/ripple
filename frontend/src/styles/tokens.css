@@ -66,6 +66,15 @@
   --rp-status-info: #2563eb;
   --rp-status-saved: #0e6b64;
   --rp-status-derived: #9333ea;
+  /* status-warning is as dark as --rp-wave-2-strong, so that small text in it
+     keeps 4.5:1 also on the grey hover row (#b45309 has 4.4:1 there). */
+  --rp-status-warning: #a84d08;
+  /* Opaque status backgrounds (Figma status/*-subtle). Banners and tags use
+     the transparent --rp-tint-* backgrounds below; use these where the
+     background under them must not show through. */
+  --rp-status-critical-subtle: #fef1f1;
+  --rp-status-warning-subtle: #fff7e6;
+  --rp-status-ok-subtle: #ecfbf2;
 
   /* Tinted backgrounds and borders for banners, tags and highlighted rows. */
   --rp-tint-critical: rgba(220, 38, 38, 0.07);
@@ -166,6 +175,10 @@
   --rp-status-info: #60a5fa;
   --rp-status-saved: #2dd4bf;
   --rp-status-derived: #c084fc;
+  --rp-status-warning: #fbbf24;
+  --rp-status-critical-subtle: #3b1414;
+  --rp-status-warning-subtle: #3a2a0c;
+  --rp-status-ok-subtle: #10301e;
 
   --rp-tint-critical: rgba(248, 113, 113, 0.1);
   --rp-tint-critical-border: rgba(248, 113, 113, 0.38);
