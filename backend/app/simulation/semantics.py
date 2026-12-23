@@ -18,6 +18,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import networkx as nx
+
 #: Every edge type the engine understands. ``requires_*`` are explicit
 #: dependency declarations; the older supply/link names carry an implicit
 #: dependency of the matching kind (see ``DEPENDENCY_EDGE_TYPES``).
@@ -85,6 +87,46 @@ def edge_services(edge_data: dict[str, Any]) -> set[str]:
         for t in declared
         if str(t) in SERVICE_BY_EDGE_TYPE
     }
+
+
+def merge_typed_edge(
+    G: nx.DiGraph,
+    src: str,
+    tgt: str,
+    *,
+    edge_type: str,
+    weight: float,
+    capacity: float,
+) -> None:
+    """Add one typed link to ``G``, merging it into any link the pair already has.
+
+    A plain ``G.add_edge`` on an existing pair overwrites the attributes it is
+    given and leaves ``edge_types`` as it was, so the new link's service is
+    never seen. Here the pair keeps every type, and carries the combined
+    capacity rather than whichever link arrived last. ``weight`` and the
+    singular ``edge_type`` stay those of the first link.
+
+    ``edge_types`` is always replaced by a new set, never changed in place:
+    ``G.copy()`` copies each attribute dict but shares the values in it, so an
+    in-place change would reach the graph ``G`` was copied from.
+    """
+    existing = G.get_edge_data(src, tgt)
+    if existing is None:
+        G.add_edge(
+            src,
+            tgt,
+            weight=weight,
+            capacity=capacity,
+            edge_type=edge_type,
+            edge_types={edge_type},
+        )
+        return
+
+    types = set(existing.get("edge_types") or {existing.get("edge_type")})
+    types.discard(None)
+    types.add(edge_type)
+    existing["edge_types"] = types
+    existing["capacity"] = float(existing.get("capacity", 0.0)) + capacity
 
 
 def required_services(node_data: dict[str, Any]) -> frozenset[str]:

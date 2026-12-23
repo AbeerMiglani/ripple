@@ -13,12 +13,18 @@ from typing import Any
 
 import networkx as nx
 
+from app.simulation.semantics import merge_typed_edge
+
 
 def apply_scenario_modifications(
     G: nx.DiGraph,
     modifications: list[dict[str, Any]],
 ) -> nx.DiGraph:
     """Return a copy of ``G`` with every ``add_edge`` / ``upgrade_node`` applied.
+
+    An ``add_edge`` between two assets that are already linked is merged into
+    that link, as ``app.services.graph_build`` does for parallel database rows:
+    the pair keeps both types and their combined capacity.
 
     The input graph is never mutated. Raises ``ValueError`` for a modification
     that references a node outside the graph or has an unknown type.
@@ -36,9 +42,13 @@ def apply_scenario_modifications(
             edge_type = mod.get("edge_type", "power_supply")
             is_bi = bool(mod.get("is_bidirectional", False))
 
-            G_mod.add_edge(src, tgt, weight=weight, capacity=capacity, edge_type=edge_type)
+            merge_typed_edge(
+                G_mod, src, tgt, edge_type=edge_type, weight=weight, capacity=capacity
+            )
             if is_bi:
-                G_mod.add_edge(tgt, src, weight=weight, capacity=capacity, edge_type=edge_type)
+                merge_typed_edge(
+                    G_mod, tgt, src, edge_type=edge_type, weight=weight, capacity=capacity
+                )
 
         elif mod_type == "upgrade_node":
             nid = str(mod["node_id"])
