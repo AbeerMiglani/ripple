@@ -59,11 +59,11 @@ const INITIAL_VIEW = {
 };
 
 const EDGE_COLORS: Record<EdgeType, [number, number, number, number]> = {
-  power_supply: [239, 68, 68, 140],
+  power_supply: [166, 38, 181, 140],
   water_supply: [59, 130, 246, 150],
   road_link: [100, 116, 139, 110],
   depends_on: [197, 143, 196, 150],
-  requires_power: [248, 113, 113, 150],
+  requires_power: [217, 70, 239, 150],
   requires_water: [96, 165, 250, 150],
   requires_transit: [148, 163, 184, 130],
 };
