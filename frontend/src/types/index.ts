@@ -233,7 +233,7 @@ export interface Scenario {
 // Red is reserved for failure: failed assets and links are drawn in it, on the
 // map and in the graph, so no asset type may use it.
 export const NODE_COLORS: Record<NodeType, [number, number, number]> = {
-  power_substation: [166, 38, 181],  // purple
+  power_substation: [181, 48, 198],  // purple
   water_station: [59, 130, 246],     // blue
   hospital: [34, 197, 94],           // green
   road_junction: [148, 163, 184],    // slate gray
