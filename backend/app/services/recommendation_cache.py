@@ -33,9 +33,12 @@ logger = logging.getLogger(__name__)
 #: The endpoint's upper bound on ``limit``; the cached list is this long.
 MAX_RECOMMENDATIONS = 50
 
-#: Bump when the cached shape or ranking rules change, so stale entries from a
-#: previous deployment are ignored rather than served.
-_CACHE_VERSION = 1
+#: Bump when the cached shape, the ranking rules or the topology candidates are
+#: scored against change, so stale entries from a previous deployment are
+#: ignored rather than served.
+#:
+#: 2: a scenario's ``add_edge`` on an already linked pair merges into that link.
+_CACHE_VERSION = 2
 
 
 def cache_key(simulation_id: Any) -> str:

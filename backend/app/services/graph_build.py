@@ -24,29 +24,18 @@ from typing import Any
 import networkx as nx
 
 from app.models.network import Edge, Node
+from app.simulation.semantics import merge_typed_edge
 
 
 def _add_typed_edge(G: nx.DiGraph, src: str, tgt: str, edge: Edge) -> None:
-    existing = G.get_edge_data(src, tgt)
-    edge_type = edge.edge_type
-    if existing is None:
-        G.add_edge(
-            src,
-            tgt,
-            weight=float(edge.weight),
-            capacity=float(edge.capacity),
-            edge_type=edge_type,
-            edge_types={edge_type},
-        )
-        return
-
-    # A second typed link between the same pair: keep both types, and let the
-    # link carry their combined capacity rather than whichever row arrived last.
-    types = set(existing.get("edge_types") or {existing.get("edge_type")})
-    types.discard(None)
-    types.add(edge_type)
-    existing["edge_types"] = types
-    existing["capacity"] = float(existing.get("capacity", 0.0)) + float(edge.capacity)
+    merge_typed_edge(
+        G,
+        src,
+        tgt,
+        edge_type=edge.edge_type,
+        weight=float(edge.weight),
+        capacity=float(edge.capacity),
+    )
 
 
 def build_graph(nodes: Iterable[Node], edges: Iterable[Edge]) -> nx.DiGraph:
